@@ -1,0 +1,8 @@
+.DS_Store
+.claude/
+**/.serena/
+**/.venv/
+__pycache__/
+*.pyc
+# KVKK: gerçek kişi render/çalışma kayıtları
+burun3D/checkpoints/

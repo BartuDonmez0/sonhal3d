@@ -1,0 +1,23 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# KVKK Personal Data Protection: Never commit volunteer photos, videos, or generated personal 3D heads!
+sample_data/
+datamst/
+*data/
+*.heic
+*.HEIC
+*.mp4
+*.mov
+*.MOV
+*.glb
+!backend/assets/*
+
+# OS
+.DS_Store
