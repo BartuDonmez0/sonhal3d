@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 # KVKK: gerçek kişi render/çalışma kayıtları
 burun3D/checkpoints/
+# kullanilmayan eski proje (teslim edilen proje: burun3D)
+3-modelleme/
