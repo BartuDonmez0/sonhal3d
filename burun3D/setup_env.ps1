@@ -1,4 +1,4 @@
-# Burun3D - Windows / PowerShell kurulum betigi
+# Estetik3D - Windows / PowerShell kurulum betigi
 # Kullanim (proje klasorunde):
 #   Set-ExecutionPolicy -Scope Process Bypass
 #   .\setup_env.ps1

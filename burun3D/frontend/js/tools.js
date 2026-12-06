@@ -140,19 +140,49 @@ function angle(a, o, b) {
 export const MEASURES = [
   { id: "length", name: "Burun uzunluğu", pts: ["nasion", "pronasale"], kind: "dist", views: ["right90", "left90", "right45", "left45"] },
   { id: "projection", name: "Uç çıkıklığı", pts: ["subnasale", "pronasale"], kind: "dist", views: ["right90", "left90", "bottom"] },
-  { id: "nasofrontal", name: "Nazofrontal açı", pts: ["glabella", "nasion", "pronasale"], kind: "angle", views: ["right90", "left90"] },
-  { id: "nasolabial", name: "Nazolabial açı", pts: ["columella_tan", "subnasale", "labrale_sup"], kind: "angle", views: ["right90", "left90"] },
+  { id: "nasofrontal", name: "Alın–burun açısı", pts: ["glabella", "nasion", "pronasale"], kind: "angle", views: ["right90", "left90"] },
+  { id: "nasolabial", name: "Burun–dudak açısı", pts: ["columella_tan", "subnasale", "labrale_sup"], kind: "angle", views: ["right90", "left90"] },
   { id: "alar", name: "Kanat genişliği", pts: ["alar_l", "alar_r"], kind: "dist", views: ["front", "bottom", "right45", "left45"] },
   { id: "tip", name: "Uç genişliği", pts: ["tip_l", "tip_r"], kind: "dist", views: ["front", "bottom"] },
+  // yuzun orta cizgisi: alin (glabella) - ust dudak orta noktasi; burun ucunun bu cizgiden yana sapmasi (onden)
+  { id: "midline", name: "Orta çizgiden sapma", pts: ["glabella", "labrale_sup", "pronasale"], kind: "midline", views: ["front"] },
+  // delikler arasi kopru: kolumellanin kanat tabani hizasinin altinda gorunen kismi (yandan)
+  { id: "columella_show", name: "Köprü (kanat tabanına göre)", pts: ["alar_l", "alar_r", "columella"], kind: "colshow", views: ["right90", "left90"] },
 ];
+
+/** Bir olcumun degeri ve cizim geometrisi (3B noktalar). Yalniz okuma: modeli degistirmez. */
+export function measureGeom(m, P, mv) {
+  if (!m.pts.every((k) => mv[k] !== undefined)) return null;
+  const p = m.pts.map((k) => vec(P, mv[k]));
+  if (m.kind === "dist") return { value: dist(p[0], p[1]), line: [p[0], p[1]], dots: p, label: [0, 1] };
+  if (m.kind === "angle") return { value: angle(p[0], p[1], p[2]), line: p, dots: p, label: [1, 1] };
+  if (m.kind === "midline") {
+    // onden bakista (x-y duzlemi) burun ucunun orta cizgiye dik uzakligi
+    const [a, b, t] = p;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const L2 = dx * dx + dy * dy || 1e-12;
+    const k = ((t[0] - a[0]) * dx + (t[1] - a[1]) * dy) / L2;
+    const foot = [a[0] + k * dx, a[1] + k * dy, t[2]];
+    const value = Math.hypot(t[0] - foot[0], t[1] - foot[1]) / MM;
+    return { value, guide: [a, b], line: [foot, t], dots: [t], label: [0, 1] };
+  }
+  if (m.kind === "colshow") {
+    // kanat tabani hizasi (iki kanat noktasinin ortalama yuksekligi) ile kolumella arasi dikey mesafe
+    const [l, r, c] = p;
+    const top = [c[0], (l[1] + r[1]) / 2, c[2]];
+    return { value: (top[1] - c[1]) / MM, line: [top, c], dots: [top, c], label: [0, 1] };
+  }
+  return null;
+}
 
 export function measureAll(P, mv) {
   const out = {};
   for (const m of MEASURES) {
-    if (!m.pts.every((k) => mv[k] !== undefined)) continue;
-    const p = m.pts.map((k) => vec(P, mv[k]));
-    out[m.id] = m.kind === "dist" ? dist(p[0], p[1]) : angle(p[0], p[1], p[2]);
+    const g = measureGeom(m, P, mv);
+    if (g) out[m.id] = g.value;
   }
   return out;
 }
+
+export const measureUnit = (m) => (m.kind === "angle" ? "°" : " mm");
 export const measurePoint = vec;

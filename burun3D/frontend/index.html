@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Burun3D — Fotoğraftan 3D Burun Simülasyonu</title>
+  <title>Estetik3D — Fotoğraftan 3D Burun Simülasyonu</title>
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
     { "imports": {
@@ -14,37 +14,65 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Burun<b>3D</b></div>
+    <div class="brand">Estetik<b>3D</b></div>
     <nav id="personTabs" class="tabs" aria-label="Kişiler"></nav>
-    <div class="timer" id="timer" title="Yüklemeden düzenlenebilir modele geçen süre">
-      <span class="timer-label">Süre</span> <span id="timerValue">—</span>
+    <div class="top-actions">
+      <div class="menu-wrap" id="exportWrap" hidden>
+        <button id="btnExport" class="top-btn primary" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          İndir
+          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="menu" id="exportMenu" role="menu" hidden>
+          <button id="btnBundle" class="menu-main" role="menuitem">Teslim paketi <span>ZIP</span></button>
+          <div class="menu-note">Modeller + değişiklikler + pafta, tek dosya</div>
+          <div class="menu-label">3D model</div>
+          <button id="btnGlbOrig" role="menuitem">Düzenlenmemiş model <span>GLB</span></button>
+          <button id="btnGlbEdit" role="menuitem">Düzenlenmiş model <span>GLB</span></button>
+          <div class="menu-label">Rapor</div>
+          <button id="btnPaftaPng" role="menuitem">Klinik pafta <span>PNG</span></button>
+          <button id="btnPaftaPdf" role="menuitem">Klinik pafta <span>PDF</span></button>
+          <button id="btnChanges" role="menuitem">Değişiklikler <span>JSON</span></button>
+        </div>
+      </div>
+      <div class="timer" id="timer" title="Yüklemeden düzenlenebilir modele geçen süre">
+        <span class="timer-label">Süre</span> <span id="timerValue">—</span>
+      </div>
     </div>
   </header>
 
   <main id="app">
     <!-- ======================= YUKLEME ======================= -->
     <section id="uploadScreen" class="screen">
-      <div class="upload-head">
-        <h1 id="uploadTitle">Kişi 1 — Fotoğrafları yükleyin</h1>
-        <p class="muted">Elinizdeki fotoğrafları ve varsa bir videoyu yükleyin. Sistem kullanılabilir açıları ve net video karelerini otomatik seçer. Farklı açılar model doğruluğunu artırır.</p>
-      </div>
+      <div class="upload-card">
+        <div class="upload-head">
+          <h1 id="uploadTitle">Kişi 1 — Fotoğrafları yükleyin</h1>
+          <p class="muted">Fotoğrafları ve varsa bir videoyu yükleyin; açılar otomatik seçilir.</p>
+        </div>
 
-      <label class="dropall" id="dropAll">
-        <input type="file" id="fileAll" accept="image/*,video/*" multiple hidden>
-        <strong>Tüm fotoğrafları ve videoyu buraya bırakın</strong>
-        <span class="muted">İstediğiniz sayıda fotoğraf + 1 video. Açıları sizin ayırmanız gerekmez.</span>
-      </label>
+        <label class="dropall" id="dropAll">
+          <input type="file" id="fileAll" accept="image/*,video/*" multiple hidden>
+          <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>Dosyaları sürükleyin veya seçmek için tıklayın</strong>
+          <span class="muted small">Ön ve iki çapraz açı önerilir · profil ve 5–10 sn video isteğe bağlı</span>
+        </label>
 
-      <details>
-        <summary>İsteğe bağlı: fotoğrafları elle belirli açılara yerleştir</summary>
-        <div class="zones" id="zones"></div>
-      </details>
-      <div id="batchPhotos"></div>
+        <p class="shoot-tip">İpucu: gözlüksüz, alın açık, nötr ifadeyle ve önden eşit ışıkta çekin.</p>
 
-      <div class="upload-actions">
-        <div id="checkSummary" class="check-summary" aria-live="polite"></div>
-        <button id="btnGenerateAll" class="btn big" hidden title="Fotoğrafları hazır olan tüm kişiler sırayla (Kişi 1 → 2 → 3) GPU kuyruğuna alınır">Tüm kişileri sırayla oluştur</button>
-        <button id="btnGenerate" class="btn primary big" disabled>3D modeli oluştur</button>
+        <div id="batchPhotos" class="thumbs"></div>
+
+        <div class="upload-actions">
+          <div id="checkSummary" class="check-summary muted" aria-live="polite"></div>
+          <div class="btn-row">
+            <button id="btnGenerateAll" class="btn" hidden title="Fotoğrafları hazır olan tüm kişiler sırayla (Kişi 1 → 2 → 3) GPU kuyruğuna alınır">Tüm kişileri sırayla oluştur</button>
+            <button id="btnGenerate" class="btn primary big" disabled>3D modeli oluştur</button>
+          </div>
+        </div>
+
+        <details class="manual">
+          <summary>Fotoğrafları açılara elle yerleştir</summary>
+          <div class="zones" id="zones"></div>
+        </details>
       </div>
 
       <div id="progressBox" class="progress-box" hidden>
@@ -67,19 +95,31 @@
       <div class="viewer-layout">
         <div class="stage-col">
           <div class="toolbar">
-            <div class="seg" id="renderButtons" role="group" aria-label="Görüntü">
-              <button data-r="3d" class="on">3D model</button>
-              <button data-r="photo" title="Düzenleme kişinin kendi fotoğrafı üzerinde, aynı kameradan">Fotoğraf üzerinde</button>
+            <div class="tgroup">
+              <span class="tlabel">Görüntü</span>
+              <div class="seg" id="renderButtons" role="group" aria-label="Görüntü">
+                <button data-r="3d" class="on">3D model</button>
+                <button data-r="photo" title="Düzenleme kişinin kendi fotoğrafı üzerinde, aynı kameradan">Fotoğraf üzerinde</button>
+              </div>
             </div>
-            <div class="seg" id="viewButtons" role="group" aria-label="Standart görünümler"></div>
-            <div class="seg" id="modeButtons" role="group" aria-label="Karşılaştırma">
-              <button data-mode="single" class="on">Tek</button>
-              <button data-mode="side">Yan yana</button>
-              <button data-mode="curtain">Perde</button>
+            <div class="tgroup" id="viewGroup">
+              <span class="tlabel">Açı</span>
+              <div class="seg" id="viewButtons" role="group" aria-label="Standart görünümler"></div>
             </div>
-            <div class="seg" role="group" aria-label="Katmanlar">
-              <button id="btnMeasure" aria-pressed="false">Ölçümler</button>
-              <button id="btnHeat" aria-pressed="false">Fark haritası</button>
+            <div class="tgroup">
+              <span class="tlabel">Karşılaştırma</span>
+              <div class="seg" id="modeButtons" role="group" aria-label="Karşılaştırma">
+                <button data-mode="single" class="on">Tek</button>
+                <button data-mode="side">Yan yana</button>
+                <button data-mode="curtain">Perde</button>
+              </div>
+            </div>
+            <div class="tgroup">
+              <span class="tlabel">Katmanlar</span>
+              <div class="seg chips" role="group" aria-label="Katmanlar">
+                <button id="btnMeasure" aria-pressed="false">Ölçümler</button>
+                <button id="btnHeat" aria-pressed="false">Fark haritası</button>
+              </div>
             </div>
           </div>
           <div class="stage" id="stage">
@@ -107,20 +147,10 @@
                 <button id="btnReset" class="btn">Sıfırla</button>
               </div>
             </div>
-            <div id="toolsBasic"></div>
+            <h3 class="sub">Temel araçlar</h3>
+            <div id="toolsBasic" class="tool-grid"></div>
             <h3 class="sub">Ek araçlar</h3>
-            <div id="toolsExtra"></div>
-          </div>
-          <div class="panel">
-            <h2>Dışa aktar</h2>
-            <div class="export-grid">
-              <button id="btnGlbOrig" class="btn">Düzenlenmemiş model (GLB)</button>
-              <button id="btnGlbEdit" class="btn">Düzenlenmiş model (GLB)</button>
-              <button id="btnChanges" class="btn">Değişiklikler (JSON)</button>
-              <button id="btnPaftaPng" class="btn">Pafta (PNG)</button>
-              <button id="btnPaftaPdf" class="btn">Pafta (PDF)</button>
-              <button id="btnNew" class="btn ghost">Yeni fotoğraflar</button>
-            </div>
+            <div id="toolsExtra" class="tool-grid"></div>
           </div>
         </aside>
       </div>

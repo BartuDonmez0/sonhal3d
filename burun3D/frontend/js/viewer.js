@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { Deformer, MEASURES, measureAll, measurePoint, MM } from "./tools.js";
+import { Deformer, MEASURES, measureAll, measureGeom, measureUnit, measurePoint, MM } from "./tools.js";
 import { sessionJson, sessionUrl } from "./api.js";
 
 export const STD_VIEWS = [
@@ -262,9 +262,8 @@ export class Viewer {
   /** Olcum cizgileri: kose indeksleri araclarla birlikte hareket eder */
   drawMeasures(ctx, P, x0, w, h, color) {
     const mv = this.meta.measure || {};
-    const vals = measureAll(P, mv);
-    const proj = (i) => {
-      const v = new THREE.Vector3(...measurePoint(P, i)).project(this.camera);
+    const proj = (q) => {
+      const v = new THREE.Vector3(...q).project(this.camera);
       return [x0 + ((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, v.z];
     };
     // gorunume uygun olcumler (kamera yawindan)
@@ -277,17 +276,26 @@ export class Viewer {
     ctx.font = "600 12.5px Segoe UI, system-ui, sans-serif";
     const placed = [];   // etiket kutulari: ust uste binmesin
     for (const m of MEASURES) {
-      if (!m.views.includes(near) || vals[m.id] === undefined) continue;
-      const pts = m.pts.map((k) => proj(mv[k]));
+      if (!m.views.includes(near)) continue;
+      const g = measureGeom(m, P, mv);
+      if (!g) continue;
+      const pts = g.line.map(proj);
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
+      if (g.guide) {   // orta cizgi: kesikli kilavuz
+        const gp = g.guide.map(proj);
+        ctx.save(); ctx.setLineDash([6, 5]); ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.moveTo(gp[0][0], gp[0][1]); ctx.lineTo(gp[1][0], gp[1][1]); ctx.stroke();
+        ctx.restore();
+      }
       ctx.beginPath();
-      if (m.kind === "dist") { ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); }
-      else { ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); }
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]);
       ctx.stroke();
-      for (const p of pts) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.2, 0, Math.PI * 2); ctx.fill(); }
-      const lp = m.kind === "dist" ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[1];
-      const txt = `${m.name}: ${vals[m.id].toFixed(1).replace(".", ",")}${m.kind === "dist" ? " mm" : "°"}`;
+      for (const q of g.dots.map(proj)) { ctx.beginPath(); ctx.arc(q[0], q[1], 3.2, 0, Math.PI * 2); ctx.fill(); }
+      const [i0, i1] = g.label;
+      const lp = [(pts[i0][0] + pts[i1][0]) / 2, (pts[i0][1] + pts[i1][1]) / 2];
+      const txt = `${m.name}: ${g.value.toFixed(1).replace(".", ",")}${measureUnit(m)}`;
       const tw = ctx.measureText(txt).width;
       const lx = Math.min(x0 + w - tw - 10, Math.max(x0 + 4, lp[0] + 10));
       let ly = lp[1] - 8;

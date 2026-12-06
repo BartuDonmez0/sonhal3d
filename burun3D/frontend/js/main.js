@@ -5,17 +5,45 @@ import { Viewer, STD_VIEWS } from "./viewer.js";
 import { PhotoSim } from "./photosim.js";
 import { fmtValue, stepFor, MEASURES } from "./tools.js";
 import { buildPafta, canvasToPdf, download } from "./pafta.js";
+import { makeZip } from "./zip.js";
 
 const $ = (id) => document.getElementById(id);
 const IMG_RE = /\.(jpe?g|png|webp|heic|heif)$/i;
 const VID_RE = /\.(mp4|mov|m4v|webm)$/i;
 
-const persons = [1, 2, 3].map((n) => ({
-  key: `kisi${n}`, label: `Kişi ${n}`,
-  files: {}, photos: [], video: null, urls: {}, check: null, assignNotes: {},
-  job: null, status: "empty", queuePos: null, session: null, result: null,
-  t0: null, t1: null, values: null, history: [],
-}));
+const STORE_KEY = "burun3d.persons";
+
+/** 'Kişi 1' -> 'kisi1', 'Ayşe Yılmaz' -> 'ayseyilmaz' (sunucudaki safe_person ile ayni kural) */
+function slugify(name) {
+  const tr = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", Ç: "c", Ğ: "g", İ: "i", Ö: "o", Ş: "s", Ü: "u" };
+  const s = name.replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9_-]+/g, "");
+  return s.slice(0, 28) || "kisi";
+}
+
+function makePerson(label, key = null, session = null) {
+  let base = key || slugify(label), k = base, i = 2;
+  while (persons.some((q) => q.key === k)) k = `${base}-${i++}`;
+  return {
+    key: k, label,
+    files: {}, photos: [], video: null, urls: {}, check: null, assignNotes: {},
+    job: null, status: session ? "done" : "empty", queuePos: null, session, result: null,
+    t0: null, t1: null, values: null, history: [],
+  };
+}
+
+/** Kisi listesi (ad + kayitli model) tarayicida saklanir; fotograflar saklanmaz. */
+function savePersons() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(persons.map((p) => ({ key: p.key, label: p.label, session: p.session })))); } catch { /* yok say */ }
+}
+
+const persons = [];
+try {
+  for (const q of JSON.parse(localStorage.getItem(STORE_KEY) || "[]")) {
+    if (q && typeof q.label === "string" && q.label.trim()) persons.push(makePerson(q.label, q.key, q.session || null));
+  }
+} catch { /* bozuk kayit */ }
+if (!persons.length) persons.push(makePerson("Kişi 1"));
 let active = persons[0];
 let viewer = null;
 let photoSim = null;
@@ -41,21 +69,67 @@ function setUrl(p, slot, file) {
 }
 
 // ------------------------------------------------------------------ sekmeler + sure
-const BADGE = { empty: "", ready: "Hazır değil", queued: "Sırada", running: "Çalışıyor", done: "Model hazır", failed: "Hata" };
+const BADGE = { empty: "", ready: "Yüklendi", queued: "Sırada", running: "Çalışıyor", done: "Model hazır", failed: "Hata" };
 
 function renderTabs() {
   const nav = $("personTabs");
   nav.innerHTML = "";
   for (const p of persons) {
-    const b = document.createElement("button");
-    b.className = "tab" + (p === active ? " on" : "");
+    const tab = document.createElement("div");
+    tab.className = "tab" + (p === active ? " on" : "");
     let badge = BADGE[p.status] || "";
     if (p.status === "queued" && p.queuePos) badge = `Sırada ${p.queuePos}.`;
     const cls = p.status === "done" ? "done" : p.status === "failed" ? "fail" : ["queued", "running"].includes(p.status) ? "run" : "";
-    b.innerHTML = `${p.label}${badge ? ` <span class="badge ${cls}">${badge}</span>` : ""}`;
+    const b = document.createElement("button");
+    b.className = "tab-main"; b.type = "button";
+    b.innerHTML = `<span class="tab-name">${escapeHtml(p.label)}</span>${badge ? ` <span class="badge ${cls}">${badge}</span>` : ""}`;
+    b.title = p.label;
     b.addEventListener("click", () => switchPerson(p));
-    nav.appendChild(b);
+    const x = document.createElement("button");
+    x.className = "tab-x"; x.type = "button"; x.textContent = "×";
+    x.title = `${p.label} sil`; x.setAttribute("aria-label", `${p.label} sil`);
+    x.addEventListener("click", (e) => { e.stopPropagation(); removePerson(p); });
+    tab.append(b, x);
+    nav.appendChild(tab);
   }
+  const add = document.createElement("form");
+  add.className = "tab-add";
+  add.innerHTML = `<button type="button" class="tab-plus" title="Yeni kişi ekle" aria-label="Yeni kişi ekle">+</button>
+    <input type="text" maxlength="40" placeholder="Kişi adı, Enter" aria-label="Yeni kişinin adı" hidden>`;
+  const plus = add.querySelector("button"), input = add.querySelector("input");
+  const close = () => { input.hidden = true; plus.hidden = false; input.value = ""; };
+  plus.addEventListener("click", () => { plus.hidden = true; input.hidden = false; input.focus(); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  input.addEventListener("blur", () => { if (!input.value.trim()) close(); });
+  add.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.trim().replace(/\s+/g, " ");
+    if (!name) return close();
+    addPerson(name);
+  });
+  nav.appendChild(add);
+}
+
+function addPerson(label) {
+  const p = makePerson(label);
+  persons.push(p);
+  savePersons();
+  switchPerson(p);
+}
+
+function removePerson(p) {
+  if (["queued", "running"].includes(p.status)) return toast(`${p.label} için model hazırlanıyor; bitince silebilirsiniz.`);
+  const msg = p.session
+    ? `"${p.label}" listeden silinsin mi?\n\nKayıtlı model diskte kalır, "Kayıtlı modeller" listesinden yine açılabilir.`
+    : `"${p.label}" silinsin mi? Yüklenen fotoğraflar kaldırılacak.`;
+  if (!confirm(msg)) return;
+  for (const u of Object.values(p.urls)) if (u) URL.revokeObjectURL(u);
+  const i = persons.indexOf(p);
+  persons.splice(i, 1);
+  if (!persons.length) persons.push(makePerson("Kişi 1"));
+  savePersons();
+  if (p === active) switchPerson(persons[Math.min(i, persons.length - 1)]);
+  else renderTabs();
 }
 
 function tickTimer() {
@@ -84,6 +158,7 @@ function switchPerson(p) {
 function showUpload() {
   $("viewerScreen").hidden = true;
   $("uploadScreen").hidden = false;
+  setViewerChrome(false);
   $("uploadTitle").textContent = `${active.label} — Fotoğrafları yükleyin`;
   renderUpload();
   renderProgress();
@@ -98,10 +173,11 @@ function renderUpload() {
   for (const img of batch.querySelectorAll("img")) URL.revokeObjectURL(img.src);
   batch.replaceChildren();
   active.photos.forEach((file, index) => {
-    const card = document.createElement("div"); card.style.cssText = "display:inline-flex;vertical-align:top;flex-direction:column;width:130px;margin:6px;gap:4px";
-    const img = document.createElement("img"); img.src = URL.createObjectURL(file); img.alt = file.name; img.style.cssText = "height:100px;object-fit:contain";
-    const name = document.createElement("span"); name.textContent = file.name; name.style.overflowWrap = "anywhere";
-    const remove = document.createElement("button"); remove.className = "btn"; remove.textContent = "Kaldır"; remove.disabled = ["queued", "running"].includes(active.status);
+    const card = document.createElement("div"); card.className = "thumb";
+    const img = document.createElement("img"); img.src = URL.createObjectURL(file); img.alt = file.name;
+    const name = document.createElement("span"); name.className = "thumb-name"; name.textContent = file.name; name.title = file.name;
+    const remove = document.createElement("button"); remove.className = "thumb-x"; remove.type = "button"; remove.textContent = "×";
+    remove.title = "Kaldır"; remove.setAttribute("aria-label", `${file.name} kaldır`); remove.disabled = ["queued", "running"].includes(active.status);
     remove.onclick = () => { active.photos.splice(index, 1); renderUpload(); };
     card.append(img, name, remove); batch.append(card);
   });
@@ -116,7 +192,7 @@ function renderUpload() {
   $("btnGenerate").textContent = busy ? "Model hazırlanıyor…" : "3D modeli oluştur";
   const ready = readyPersons();
   $("btnGenerateAll").hidden = ready.length < 2;
-  $("btnGenerateAll").textContent = `Tüm kişileri sırayla oluştur (${ready.map((q) => q.label.replace("Kişi ", "")).join(" → ")})`;
+  $("btnGenerateAll").textContent = `Tüm kişileri sırayla oluştur (${ready.map((q) => q.label).join(" → ")})`;
   const s = $("checkSummary");
   if (!hasInput) s.textContent = "Fotoğrafları ve varsa bir videoyu topluca yükleyin.";
   else if (p.photos.length || p.video) s.textContent = `${p.photos.length} fotoğraf${p.video ? " ve 1 video" : ""} hazır. Kullanılabilir açılar ve net kareler model oluşturulurken seçilecek.`;
@@ -180,7 +256,8 @@ function showModal(check, onForce) {
   const list = $("modalList");
   const msgs = check?.messages?.length ? check.messages : ["Fotoğraf kontrolünden geçmedi."];
   list.innerHTML = msgs.map((m) => `<li class="${/eksik/i.test(m) ? "error" : ""}">${escapeHtml(m)}</li>`).join("");
-  $("modalTitle").textContent = check?.can_force ? "Bazı fotoğraflarda sorun olabilir" : "Girdi kontrolü";
+  $("modalTitle").textContent = check?.kind === "missing_views" ? "Bazı açılar eksik"
+    : check?.can_force ? "Bazı fotoğraflarda sorun olabilir" : "Girdi kontrolü";
   $("modalForce").hidden = !check?.can_force;
   $("modal").hidden = false;
   $("modalCancel").onclick = () => ($("modal").hidden = true);
@@ -244,6 +321,7 @@ async function poll(p) {
     if (j.status === "done") {
       p.session = j.session;
       p.values = null; p.history = [];
+      savePersons();
       renderTabs();
       if (p === active) openViewer(p);
       else toast(`${p.label} modeli hazır.`);
@@ -284,6 +362,7 @@ function renderProgress() {
 async function openViewer(p) {
   $("uploadScreen").hidden = true;
   $("viewerScreen").hidden = false;
+  setViewerChrome(true);
   if (!viewer) initViewer();
   if (viewer.session !== p.session) {
     $("stageInfo").textContent = "Model yükleniyor…";
@@ -375,12 +454,13 @@ function initViewer() {
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$("viewerScreen").hidden) { e.preventDefault(); undo(); }
   });
+  initExportMenu();
+  $("btnBundle").addEventListener("click", () => exportBundle());
   $("btnGlbOrig").addEventListener("click", () => exportOriginal());
   $("btnGlbEdit").addEventListener("click", () => exportEdited());
   $("btnChanges").addEventListener("click", () => { const b = changesBlob(); saveExport("changes.json", b); download(b, `${active.key}_changes.json`); });
   $("btnPaftaPng").addEventListener("click", () => exportPafta("png"));
   $("btnPaftaPdf").addEventListener("click", () => exportPafta("pdf"));
-  $("btnNew").addEventListener("click", () => showUpload());
   viewer.onMeasure = () => updateHeatLegend();
   updateStageLabels();
 }
@@ -396,7 +476,7 @@ function setRenderMode(r) {
   $("overlay").style.visibility = photo ? "hidden" : "";
   $("photoTabs").hidden = !photo;
   $("stage").classList.toggle("photo-mode", photo);
-  $("viewButtons").hidden = photo;
+  $("viewGroup").hidden = photo;
   for (const b of $("renderButtons").children) b.classList.toggle("on", b.dataset.r === r);
   if (photo) { photoSim.resize(); if (photoSim.current) photoSim.fitView(); photoSim.dirty = true; }
   updateStageLabels();
@@ -487,6 +567,21 @@ function refreshToolValues() {
   $("btnUndo").disabled = !active.history.length;
   $("btnReset").disabled = !toolsChanged();
   updateStageLabels();
+  scheduleChangesSave();
+}
+
+/** Degisiklik listesi her duzenlemeden kisa sure sonra oturum klasorune yazilir (changes.json hep guncel). */
+let changesSaveTimer = null, lastSavedChanges = null;
+function scheduleChangesSave() {
+  clearTimeout(changesSaveTimer);
+  const session = active.session;
+  changesSaveTimer = setTimeout(() => {
+    if (!viewer || active.session !== session || viewer.session !== session) return;
+    const sig = session + JSON.stringify(active.values);
+    if (sig === lastSavedChanges) return;
+    lastSavedChanges = sig;
+    saveExport("changes.json", changesBlob());
+  }, 1000);
 }
 
 function undo() {
@@ -511,9 +606,12 @@ function changesBlob() {
   const tools = Object.values(meta.tools);
   const data = {
     person: active.key,
+    person_label: active.label,
     session: active.session,
     created: new Date().toISOString(),
-    model: "model.glb (düzenlenmemiş)",
+    model: `${active.key}_model.glb (düzenlenmemiş, dokulu)`,
+    model_edited: `${active.key}_model_duzenlenmis.glb`,
+    model_in_session_folder: "model.glb",
     units: { mm: "milimetre", "°": "derece", "%": "yüzde" },
     video_used: !!(active.result?.video_used ?? meta.video_used),
     video_frames_used: active.result?.video_frames_used ?? meta.video_frames_used ?? 0,
@@ -522,7 +620,7 @@ function changesBlob() {
       .map((t) => ({ tool: t.id, name: t.name, value: active.values[t.id], unit: t.unit, view: t.view })),
     history: active.history.map((h) => ({ tool: h.tool, to: h.to })),
     measurements: Object.fromEntries(MEASURES.filter((m) => viewer.measureBefore[m.id] !== undefined).map((m) => [m.id, {
-      name: m.name, unit: m.kind === "dist" ? "mm" : "°",
+      name: m.name, unit: m.kind === "angle" ? "°" : "mm",
       before: +viewer.measureBefore[m.id].toFixed(2), after: +viewer.measureAfter[m.id].toFixed(2),
     }])),
     note: "Değerler modelde birebir mm/derece değişimdir; mutlak ölçek göz bebekleri arası ~63 mm varsayımıyla kalibre edilmiştir.",
@@ -530,10 +628,51 @@ function changesBlob() {
   return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
 }
 
-async function exportOriginal() {
+async function originalBlob() {
   const r = await fetch(api.sessionUrl(active.session, "model.glb"));
-  if (!r.ok) return toast("Model indirilemedi.");
-  download(await r.blob(), `${active.key}_model.glb`);
+  if (!r.ok) throw new Error("model.glb okunamadı");
+  return r.blob();
+}
+
+async function exportOriginal() {
+  try { download(await originalBlob(), `${active.key}_model.glb`); }
+  catch { toast("Model indirilemedi."); }
+}
+
+/** Teslim paketi: dokulu modeller + degisiklik JSON + pafta, tek ZIP (kisi adiyla). */
+async function exportBundle() {
+  const p = active;
+  toast("Teslim paketi hazırlanıyor…", 8000);
+  try {
+    const k = p.key;
+    const changes = changesBlob();
+    const original = await originalBlob();
+    const edited = await viewer.exportEditedGlb();
+    await new Promise((r) => setTimeout(r, 30));
+    const canvas = buildPafta(viewer, {
+      personLabel: p.label, session: p.session, date: new Date().toLocaleString("tr-TR"),
+      tools: Object.values(viewer.meta.tools), values: p.values,
+      measureBefore: viewer.measureBefore, measureAfter: viewer.measureAfter,
+    });
+    const png = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const pdf = await canvasToPdf(canvas);
+    const zip = await makeZip([
+      { name: `${k}_model.glb`, blob: original },
+      { name: `${k}_changes.json`, blob: changes },
+      { name: `${k}_model_duzenlenmis.glb`, blob: edited },
+      { name: `${k}_pafta.pdf`, blob: pdf },
+      { name: `${k}_pafta.png`, blob: png },
+    ]);
+    saveExport("changes.json", changes);
+    saveExport("model_duzenlenmis.glb", edited);
+    saveExport("pafta.png", png);
+    saveExport("pafta.pdf", pdf);
+    download(zip, `${k}_teslim.zip`);
+    toast(`${p.label}: teslim paketi indirildi.`);
+  } catch (e) {
+    console.error(e);
+    toast("Teslim paketi hazırlanamadı: " + e.message, 6000);
+  }
 }
 
 async function exportEdited() {
@@ -592,6 +731,7 @@ async function loadSaved() {
 function openSession(session) {
   const p = active;
   p.session = session; p.status = "done"; p.values = null; p.history = []; p.t0 = null; p.t1 = null; p.result = null;
+  savePersons();
   renderTabs();
   openViewer(p);
 }
@@ -606,8 +746,7 @@ function init() {
   $("btnGenerate").addEventListener("click", () => submit(active));
   $("btnGenerateAll").addEventListener("click", () => submitAll());
   $("savedBox").addEventListener("toggle", () => $("savedBox").open && loadSaved());
-  renderTabs();
-  showUpload();
+  switchPerson(active);
   requestAnimationFrame(tickTimer);
   const q = new URLSearchParams(location.search);
   if (q.get("session")) openSession(q.get("session"));
@@ -616,3 +755,27 @@ function init() {
   }).catch(() => toast("Sunucuya ulaşılamıyor. Önce sunucuyu başlatın.", 6000));
 }
 init();
+
+// ------------------------------------------------------------------ ust bar: indir menusu
+function setViewerChrome(on) {
+  $("exportWrap").hidden = !on;
+  if (!on) closeExportMenu();
+}
+
+function closeExportMenu() {
+  $("exportMenu").hidden = true;
+  $("btnExport").setAttribute("aria-expanded", "false");
+}
+
+function initExportMenu() {
+  const btn = $("btnExport"), menu = $("exportMenu");
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  });
+  menu.addEventListener("click", (e) => { if (e.target.closest("button")) closeExportMenu(); });
+  document.addEventListener("click", (e) => { if (!$("exportWrap").contains(e.target)) closeExportMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeExportMenu(); });
+}

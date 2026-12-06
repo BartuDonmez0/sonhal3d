@@ -73,7 +73,7 @@ def write_glb(path: Path, verts: np.ndarray, faces: np.ndarray, vt: np.ndarray, 
     bv_img = add(img_bytes)
 
     gltf = g.GLTF2(
-        asset=g.Asset(generator="Burun3D", version="2.0"),
+        asset=g.Asset(generator="Estetik3D", version="2.0"),
         scene=0, scenes=[g.Scene(nodes=[0])], nodes=[g.Node(mesh=0, name="head")],
         meshes=[g.Mesh(name="head", primitives=[g.Primitive(
             attributes=g.Attributes(POSITION=a_pos, NORMAL=a_nrm, TEXCOORD_0=a_uv), indices=a_idx, material=0)])],

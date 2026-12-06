@@ -5,7 +5,9 @@ sessions/
 assets/vggt/
 assets/lama/
 assets/flame/
-third_party/
+third_party/*
+# arka ucun kullandigi kucuk MIT kodu (FaceXlib BiSeNet) repoda kalir
+!third_party/face_parsing/
 setup_log.txt
 __pycache__/
 *.pyc
@@ -23,3 +25,6 @@ validation/
 /burun3d/
 # yarışma belgesi (düzenleyiciye ait)
 docs/Hackathon_3D_Burun_Yarisma_Raporu.pdf
+
+# three.js addons icindeki "data" klasorleri bu kurala takilmasin
+!frontend/vendor/**/data/

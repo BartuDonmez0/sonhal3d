@@ -424,7 +424,7 @@ def run_head(p: HeadPipeline, out_dir: Path, photos: dict, checks: dict, video_f
         from . import pafta as pafta_mod
 
         k = out_dir.parent.name
-        title = f"Burun3D — {k.replace('kisi', 'Kişi ')} — 6 görünüm ({out_dir.name})"
+        title = f"Estetik3D — {k.replace('kisi', 'Kişi ')} — 6 görünüm ({out_dir.name})"
         info["pafta"] = pafta_mod.write_session_pafta(out_dir, verts, p.flame.faces, p.uvt.vt, p.uvt.ft, tex,
                                                       meta["measure"], title)
     except Exception as e:  # noqa: BLE001

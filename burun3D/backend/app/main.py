@@ -1,4 +1,4 @@
-"""Burun3D FastAPI sunucusu.
+"""Estetik3D FastAPI sunucusu.
 
 Calistir (proje kokunde, .venv aktif):
     python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
@@ -148,7 +148,7 @@ async def lifespan(app: FastAPI):
         STATE["analyzer"].close()
 
 
-app = FastAPI(title="Burun3D", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Estetik3D", version="0.1.0", lifespan=lifespan)
 app.add_middleware(  # Vite gelistirme sunucusu
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -259,6 +259,17 @@ async def create_job(
         check_json = quality.check_set_to_json(res)
         return JSONResponse(status_code=422, content={"detail": "Kullanılabilir görüntü bulunamadı", "check": check_json})
 
+    # Eksik temel aci: yalniz uyari. Kullanici "Yine de devam et" derse (force) akis normal calisir.
+    missing = [v for v in quality.REQUIRED_VIEWS if v not in images]
+    if missing and not force:
+        msgs = [f"{quality.VIEW_LABEL_TR[v]} bulunamadı." for v in missing]
+        msgs.append("Videodan seçilen kareler eksik açıyı tamamlayabilir; yine de devam edebilirsiniz."
+                    if vid is not None else
+                    "Yine de devam edebilirsiniz; bu açıdan görünen yüz bölgeleri daha az doğru olabilir.")
+        warn = quality.check_set_to_json(res)
+        warn.update({"messages": msgs, "missing": missing, "can_force": True, "ok": False, "kind": "missing_views"})
+        return JSONResponse(status_code=422, content={"detail": "Eksik açı", "check": warn})
+
     mgr: JobManager = app.state.jobs
     job = mgr.new_session(person)
     inp = job.session_dir / "inputs"
@@ -337,6 +348,9 @@ async def save_export(rel_path: str, name: str = Form(...), file: UploadFile = F
         raise HTTPException(413, "Dosya çok büyük.")
     (d / "exports").mkdir(exist_ok=True)
     (d / "exports" / name).write_bytes(data)
+    if name == "changes.json":
+        # oturum kokundeki changes.json da guncel kalsin (teslimde klasorden alinirsa bos liste gitmesin)
+        (d / "changes.json").write_bytes(data)
     return {"ok": True, "path": f"{rel_path}/exports/{name}", "bytes": len(data)}
 
 

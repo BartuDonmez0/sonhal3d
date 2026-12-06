@@ -1,4 +1,4 @@
-# Burun3D — Pro Sicht Hackathon (Fotoğraftan 3D Burun Simülasyonu)
+# Estetik3D (eski adı Burun3D) — Pro Sicht Hackathon (Fotoğraftan 3D Burun Simülasyonu)
 
 Bu dosya projenin tek doğruluk kaynağıdır. Her oturumda önce bunu oku. Kullanıcıyla **Türkçe** konuş.
 

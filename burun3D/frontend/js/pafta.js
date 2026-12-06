@@ -17,7 +17,7 @@ export function buildPafta(viewer, info) {
   g.fillStyle = "#0d4a5e"; g.fillRect(0, 0, W, 70);
   g.fillStyle = "#fff";
   g.font = "600 30px Segoe UI, system-ui, sans-serif";
-  g.fillText(`Burun3D — Burun simülasyonu paftası · ${info.personLabel}`, pad, 45);
+  g.fillText(`Estetik3D — Burun simülasyonu paftası · ${info.personLabel}`, pad, 45);
   g.font = "16px Segoe UI, system-ui, sans-serif";
   const right = `${info.date} · oturum ${info.session}`;
   g.fillText(right, W - pad - g.measureText(right).width, 45);
@@ -52,7 +52,7 @@ export function buildPafta(viewer, info) {
   MEASURES.forEach((m, i) => {
     const b = info.measureBefore[m.id], a = info.measureAfter[m.id];
     if (b === undefined) return;
-    const u = m.kind === "dist" ? " mm" : "°";
+    const u = m.kind === "angle" ? "°" : " mm";
     const d = a - b;
     const col = Math.floor(i / 6), row = i % 6;
     g.fillText(`${m.name}: ${nf(b)}${u} → ${nf(a)}${u}  (${d >= 0 ? "+" : "−"}${nf(Math.abs(d))})`,
