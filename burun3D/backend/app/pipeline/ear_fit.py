@@ -50,8 +50,9 @@ def ear_sampling_layout(verts, masks, views, cameras, parser, inpainter=None):
             candidates = [c for c in components if side == min(eligible,
                           key=lambda s: np.linalg.norm(c[0] - eligible[s]))]
             if not candidates:continue
-            center, source_lo, source_size, source_mask = min(candidates,
-                key=lambda c: np.linalg.norm(c[0] - projected.mean(0)))
+            # en BUYUK parca: en yakini secince kulak memesi altindaki kucuk bir parca gercek kulagi
+            # yenip boyut kontrolunde reddediliyor, kulak eslemesiz kalip 'hayalet kulak' cikiyordu (Kisi 1 left90)
+            center, source_lo, source_size, source_mask = max(candidates, key=lambda c: int(c[3].sum()))
             if np.linalg.norm(center - projected.mean(0)) > .2*cam.S:
                 continue
             if np.min(source_size/size) < .25 or np.max(source_size/size) > 4:

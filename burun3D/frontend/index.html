@@ -127,6 +127,12 @@
             <canvas id="overlay"></canvas>
             <canvas id="photoCanvas" hidden></canvas>
             <div class="photo-tabs" id="photoTabs" hidden></div>
+            <div class="photo-badge" id="photoBadge" hidden>⚠ Bu açı tam oturmuyor</div>
+            <div class="photo-warn" id="photoWarn" hidden role="alertdialog" aria-label="Açı uyarısı">
+              <p class="pw-text"></p>
+              <div class="pw-actions"><button type="button" class="btn pw-cancel">Vazgeç</button>
+                <button type="button" class="btn primary pw-go">Yine de göster</button></div>
+            </div>
             <div class="stage-label left" id="labelLeft">Öncesi</div>
             <div class="stage-label right" id="labelRight">Sonrası</div>
             <div class="curtain-handle" id="curtainHandle" hidden><span>⟷</span></div>

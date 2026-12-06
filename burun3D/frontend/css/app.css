@@ -310,3 +310,11 @@ button { font: inherit; color: inherit; }
 .photo-tabs button { border: 0; background: transparent; padding: 7px 11px; border-radius: 7px; cursor: pointer; font-weight: 600; min-height: 36px; }
 .photo-tabs button.on { background: var(--accent); color: #fff; }
 .stage.photo-mode .stage-info { color: #e9ecef; }
+.photo-tabs { bottom: 40px; }   /* alttaki bilgi satiri ("Videodan N net kare secildi") dugmelerin altinda kalmasin */
+.photo-tabs button.warn:not(.on) { color: #9a5b00; }
+.photo-badge { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); background: rgba(154,91,0,.92); color: #fff;
+  font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 8px; pointer-events: none; }
+.photo-warn { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(420px, calc(100% - 24px));
+  background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.28); z-index: 5; }
+.photo-warn .pw-text { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.photo-warn .pw-actions { display: flex; gap: 8px; justify-content: flex-end; }

@@ -408,6 +408,7 @@ function initViewer() {
     if (photoSim.available) photoSim.setPhoto(photoSim.photoForView(id));
   };
   photoSim.onPhoto = () => renderPhotoTabs();
+  photoSim.onWarn = (item) => warnPhoto(item);
   $("renderButtons").addEventListener("click", (e) => {
     const r = e.target.dataset?.r;
     if (r && !e.target.disabled) setRenderMode(r);
@@ -475,6 +476,8 @@ function setRenderMode(r) {
   $("glCanvas").style.visibility = photo ? "hidden" : "";
   $("overlay").style.visibility = photo ? "hidden" : "";
   $("photoTabs").hidden = !photo;
+  if (!photo) { $("photoWarn").hidden = true; $("photoBadge").hidden = true; }
+  else $("photoBadge").hidden = !(photoSim.current && photoSim.current.reliable === false);
   $("stage").classList.toggle("photo-mode", photo);
   $("viewGroup").hidden = photo;
   for (const b of $("renderButtons").children) b.classList.toggle("on", b.dataset.r === r);
@@ -487,11 +490,28 @@ function renderPhotoTabs() {
   el.innerHTML = "";
   for (const it of photoSim.items) {
     const b = document.createElement("button");
-    b.textContent = PHOTO_LABEL[it.name] || it.name;
+    const bad = it.reliable === false;
+    b.textContent = (PHOTO_LABEL[it.name] || it.name) + (bad ? " ⚠" : "");
+    if (bad) { b.classList.add("warn"); b.title = "Bu açıda model fotoğrafa tam oturmuyor"; }
     b.classList.toggle("on", photoSim.current?.name === it.name);
     b.addEventListener("click", () => photoSim.setPhoto(it.name));
     el.appendChild(b);
   }
+  const cur = photoSim.current;
+  $("photoBadge").hidden = !(cur && cur.reliable === false);
+  $("photoWarn").hidden = true;
+}
+
+/** Oturmayan aci secilince: uyari + "yine de goster" */
+function warnPhoto(item) {
+  const box = $("photoWarn");
+  const name = PHOTO_LABEL[item.name] || item.name;
+  const px = item.align_px != null ? ` (kayma ~${String(item.align_px).replace(".", ",")} px)` : "";
+  box.querySelector(".pw-text").textContent =
+    `${name}: model bu fotoğrafa tam oturmuyor${px}. Burnun kenarında hafif kayma görülebilir.`;
+  box.querySelector(".pw-go").onclick = () => { box.hidden = true; photoSim.setPhoto(item.name, true); };
+  box.querySelector(".pw-cancel").onclick = () => { box.hidden = true; };
+  box.hidden = false;
 }
 
 function markView(id) {

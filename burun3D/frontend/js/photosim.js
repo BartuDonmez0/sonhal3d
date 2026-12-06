@@ -180,8 +180,10 @@ export class PhotoSim {
     this.dispose();
     this.meta = meta;
     this.session = session;
-    // hizasi kotu (kamera/yaw hatasi) fotograflar gosterilmez: model burnu gercek burnun yaninda cizilirdi
-    this.items = ((meta.photos && meta.photos.items) || []).filter((i) => i.reliable !== false);
+    // tum ana acilar listelenir; hizasi kotu olanlar (align_px > esik) secilince once uyari gosterilir,
+    // kullanici "yine de goster" derse acilir (model burnu gercek burnun biraz yaninda cizilebilir)
+    this.items = (meta.photos && meta.photos.items) || [];
+    this.accepted = new Set();
     if (!this.items.length) return false;
     const def = this.viewer.def;
     const g = new THREE.BufferGeometry();
@@ -217,7 +219,7 @@ export class PhotoSim {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.comp);
     this.quad.frustumCulled = false;
     this.sceneC = new THREE.Scene(); this.sceneC.add(this.quad);
-    await this.setPhoto(this.items[0].name);
+    await this.setPhoto((this.items.find((i) => this.usable(i)) || this.items[0]).name, true);
     return true;
   }
 
@@ -244,18 +246,23 @@ export class PhotoSim {
     return (this.tex[item.name] = { photo, bg, mask });
   }
 
-  /** Arac/gorunum dugmesi: 3D gorunum kimligine en yakin fotograf */
+  /** Hizasi esigi gecen ya da kullanicinin "yine de goster" dedigi aci */
+  usable(item) { return item.reliable !== false || this.accepted.has(item.name); }
+
+  /** Arac/gorunum dugmesi: 3D gorunum kimligine en yakin fotograf (oturmayan aciya kendiliginden gecmez) */
   photoForView(id) {
-    const names = this.items.map((i) => i.name);
+    const names = this.items.filter((i) => this.usable(i)).map((i) => i.name);
     const pref = { front: ["front"], bottom: ["front"], right45: ["right45", "right90", "front"],
       left45: ["left45", "left90", "front"], right90: ["right90", "right45", "left90", "left45"],
       left90: ["left90", "left45", "right90", "right45"] }[id] || [id];
     return pref.find((n) => names.includes(n)) || names[0];
   }
 
-  async setPhoto(name) {
+  async setPhoto(name, force = false) {
     const item = this.items.find((i) => i.name === name);
     if (!item || (this.current && this.current.name === name)) return;
+    if (!force && !this.usable(item)) { this.onWarn?.(item); return; }
+    if (force) this.accepted.add(item.name);
     const t = await this._texture(item);
     this.current = item;
     const U = this.uniforms;
