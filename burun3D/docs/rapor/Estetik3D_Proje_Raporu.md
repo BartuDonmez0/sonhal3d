@@ -48,7 +48,7 @@ Tarayıcı (frontend/, three.js)              FastAPI (backend/, yalnız 127.0.0
 | 3 | Segmentasyon | Selfie Multiclass, BiSeNet | Saç / ten / arka plan ve kulak dahil 19 yüz bölgesi |
 | 4 | Kaba oturtma | FLAME 2023 Open | Şekil, ifade ve tüm kamera pozları çok açılı nokta kaybıyla birlikte optimize edilir |
 | 5 | Burun ince ayarı | Kendi optimizasyonumuz | Yalnız FLAME burun maskesi köşeleri; burun noktaları + ±45°/±90° profil silüeti, Laplacian düzenleme |
-| 6 | Güçlendirici (isteğe bağlı) | VGGT-1B | Nokta bulutu kalite kapısını geçerse burun derinliğine katkı; geçmezse otomatik atlanır |
+| 6 | Güçlendirici (isteğe bağlı) | VGGT-1B | Kodda var ama devre dışı: demo makinesinde ağırlık dosyası yok, gerçek fotoğraflarda da kalite kapısını geçemiyordu. Akış onsuz çalışır; sonuçlara katkısı yok |
 | 7 | Kulak, saç | BiSeNet kulak maskesi, kendi saç modelimiz | Kulak konumu, saç rengi ve hacmi |
 | 8 | Hizalama | — | Göz çizgisi yatay, yüz orta çizgisi dikey |
 | 9 | Doku | Kendi UV açılımımız, GPU izdüşüm | Görünürlük, açıya göre ağırlık, renk eşitleme, 6 bantlı harmanlama |
@@ -144,7 +144,7 @@ hackathon.prosicht.com'a ayrıca yüklenmiştir.
 | Nasion bölgesini burun ince ayarına katmak | Profil konturu 1,45 → 4,38 mm bozuldu | Reddedildi |
 | Dokuda her yerde tek kazanan görüntü | Yüz SSIM 0,644 → 0,541 | Geri alındı; çok bantlı harmanlama |
 | xatlas ile yüz UV'si | Yüz 15 parçaya bölündü, dikiş burun sırtından geçti | Yüz için kendi LSCM kodumuz |
-| VGGT nokta bulutu | Gerçek fotoğraflarda güven düşük (kafa dönüyor, arka plan sabit) | Arka plan beyaza boyandı; yine kapıyı geçmezse otomatik atlanır |
+| VGGT nokta bulutu | Gerçek fotoğraflarda güven düşük (kafa dönüyor, arka plan sabit); arka planı beyaza boyamak da kapıyı geçirmedi | Akış onsuz çalışıyor; demo makinesinde kurulu değil |
 | Siluet ağırlığı 60000 | 6 mm emniyet sınırına dayandı | 20000'de bırakıldı |
 
 ## 9. Donanım ve kurulum
@@ -168,7 +168,7 @@ Cihaz otomatik seçilir (CUDA → MPS → CPU). Kurulum: macOS'ta `bash setup_ma
 | FLAME doku uzayı / albedo | — | Ticari değil | **Kullanılmıyor** |
 | FaceXlib BiSeNet | Yüz bölütleme | MIT (kod); ağırlık kaynağa bağlı | Kaynağa bağlı |
 | LaMa (big-lama) | Fotoğraf doldurma | Apache 2.0 | Evet |
-| VGGT-1B ağırlıkları (isteğe bağlı) | Nokta bulutu | **Ticari değil** | **Hayır** |
+| VGGT-1B ağırlıkları (isteğe bağlı, kurulu değil) | Nokta bulutu | **Ticari değil** | **Hayır** |
 | three.js, xatlas | Görüntüleme, UV | MIT | Evet |
 | PyTorch, OpenCV, NumPy, SciPy, FastAPI, trimesh | Altyapı | BSD / Apache / MIT | Evet |
 
@@ -181,19 +181,23 @@ UV açılımı bize aittir (`tools/make_uv.py`). Ücretli ya da kapalı 3D üret
 - Oturum ve veri klasörleri (`sessions/`, `data/`) `.gitignore` ile repodan dışlanmıştır ve etkinlik sonunda silinir.
 - Tarayıcı yalnız kişi adlarını ve kayıtlı model yollarını saklar; fotoğraf saklamaz.
 
-## 12. Sınırlar ve sonraki adımlar
+## 12. Sınırlar
 
 - Mutlak ölçek göz bebekleri arası ~63 mm varsayımıyla kalibre edilir; kişinin gerçek değeri farklıysa mm değerleri
   orantılı sapar.
+- VGGT güçlendiricisi kullanılmıyor (Bölüm 3, aşama 6).
 - Simülasyondur; tıbbi tanı ya da cerrahi sonuç garantisi vermez.
 
-Daha fazla süremiz olsa:
+## 13. İleride eklenebilecekler
 
-1. **Yapay zekâ entegrasyonu:** yüzü analiz eden asistan.
-2. **En uygun burun önerisi:** kişinin yüz oranlarına en uygun burnu bulup modele otomatik uygulamak.
-3. **Gerçek ölçek kalibrasyonu:** kart ya da cetvelle.
+Aşağıdakiler projede **henüz yoktur**; daha fazla süremiz olsa ekleyeceklerimizdir.
 
-## 13. Jüri sorularına kısa cevaplar
+1. **Yapay zekâ entegrasyonu:** yüzü analiz eden bir asistan.
+2. **En uygun burun önerisi:** kişinin yüz oranlarına en uygun burnu bulup modele otomatik uygulamak. Bugün burun
+   yalnız kullanıcının kaydırıcılarıyla değişir.
+3. **Gerçek ölçek kalibrasyonu:** kart ya da cetvelle; bugün ölçek 63 mm varsayımına dayanır.
+
+## 14. Jüri sorularına kısa cevaplar
 
 1. **Hangi model hangi adımda?** Bölüm 3'teki tablo.
 2. **Neden bu model?** Sabit topoloji ve metrik ölçek: araçlar her kişide aynı köşelere bağlı, mm her kişide aynı.
@@ -203,6 +207,6 @@ Daha fazla süremiz olsa:
    konturu farkı 0,63–0,82 mm.
 5. **mm doğruluğu nasıl kontrol edildi?** Araç değeri ile dışa aktarılan modeldeki köşe yer değiştirmesi
    karşılaştırılır; tüm araçlar ±%2 içinde, kemer −4 mm → 4,00 mm.
-6. **Nerede yetersiz kaldık?** Bölüm 12.
+6. **Nerede yetersiz kaldık, daha fazla süre olsa?** Bölüm 12 ve 13.
 7. **En çok süre nerede?** Doku çıkarma (~19 s); donanım Bölüm 9.
 8. **Lisanslar ve yüz fotoğrafları?** Bölüm 10 ve 11.
