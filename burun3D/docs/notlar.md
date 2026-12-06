@@ -240,3 +240,16 @@ landmark ağırlıkları ve burun maskesi aynı (yalnız burun köşeleri oynar,
   yakın; model artık gerçek siluete uyuyor. Ön görünüm landmark hatası neredeyse aynı (1,05 → 1,30).
 - kisi4'te iki profil fotoğrafı çelişiyor (sol profilde nasion bölgesi 3–4 mm önde, burun maskesi dışında); toplamda değişim küçük.
 - Denendi: Laplacian 0,15 (fark yok denecek kadar küçük, pürüz riski) ve siluet 60000 (6 mm emniyet sınırına dayanıyor) → bırakıldı.
+
+## Yan taraf kararması — fotoğraflar arası renk eşitleme sınırı (6 Ara 10:30)
+Kişi başını çevirirken ışık yönü değişiyor: ön fotoğrafta gölgede kalan yanak, örtüşme bölgesinde yan fotoğrafı
+bütünüyle karartıyordu (m-4: sol fotoğraflar −40…−64, sağlar +20…+50 seviye kaydırıldı; fotoğrafların kendi
+parlaklığı L 158–168 ile neredeyse aynı). Fotoğraflar için kanal kayması ±12, kazanç 0,85–1,15 ile sınırlandı
+(video kareleri hariç; onların pozlaması gerçekten farklı ve yerel düzeltmeleri var). Kişi 1'de fark görünmez
+(kayma zaten ~14), Kişi 2 ve m-4'te sol taraf doğal aydınlıkta.
+
+## Burun deliği ağzı çevresindeki siyah lekeler (6 Ara 10:45)
+Ön fotoğraftaki gerçek delik gölgesi, model deliği biraz farklı yerde olduğu için kolumella yanlarına ve kanat altına
+siyah leke olarak düşüyordu. Delik ağzının 6 mm çevresindeki burun derisinde (yalnız burun maskesi: bıyık korunur)
+çevre ten renginden belirgin koyu texeller, yakın çevredeki aydınlık ten rengiyle değiştirilir; sonra delik içi gölgesi
+uygulanır. Yalnız doku; geometri aynı.

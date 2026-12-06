@@ -43,14 +43,19 @@ def main():
     uvt = _match_template_faces(load_uv_template(files["template"]), faces)
     w = texture.nostril_weights(np.asarray(model["v_template"]), faces, masks["nose"],
                                 FLAME_DIR / "cache" / "nostril_w.npz")
+    ring = texture.nostril_ring(np.asarray(model["v_template"]), w, masks["nose"])
     for s in sess:
         verts = np.load(s / "verts_flame.npy")
         orig = s / "texture_orig.jpg"
+        meta_info = json.loads((s / "meta.json").read_text(encoding="utf-8")).get("info", {}) if (s / "meta.json").exists() else {}
+        if not orig.exists() and "nostril_shade_texels" in meta_info.get("texture", {}):
+            print(f"{s}: atlandi (golge akista zaten uygulanmis; orijinal doku yok, yeniden calistirin)")
+            continue
         if not orig.exists():
             shutil.copy2(s / "texture.jpg", orig)
         tex = cv2.imread(str(orig))
         uv = texture.uv_cache(uvt.vt, uvt.ft, tex.shape[0], FLAME_DIR / "cache" / f"uv_raster_{tex.shape[0]}.npz")
-        out, n = texture.shade_nostrils(tex, uv, faces, w)
+        out, n = texture.shade_nostrils(tex, uv, faces, w, ring)
         cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tofile(str(s / "texture.jpg"))
         g = export.write_glb(s / "model.glb", verts, faces, uvt.vt, uvt.ft, out)
         meta_p = s / "meta.json"

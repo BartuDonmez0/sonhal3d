@@ -31,6 +31,7 @@ MASK_ERODE_FRAC = 0.006   # segmentasyon maskesi asindirma (uzun kenarin orani; 
 EDGE_FEATHER_PX = 12.0  # (ZBUF_SIDE olceginde) siluet kenarindan bu kadar iceride tam agirlik
 COS_MIN_EAR_BACK = 0.75   # kulak arkasi halkasi icin siyirma esigi
 HAIR_PATCH_FRAC = 1 / 16   # gorulmeyen sac icin desen yamasi (UV kenarinin orani)
+COLOR_SHIFT_MAX = 12.0     # fotograflar arasi renk esitlemede en fazla kanal kaymasi (0-255); video kareleri haric
 
 
 def hair_prior(verts: np.ndarray, masks: dict) -> np.ndarray:
@@ -176,19 +177,63 @@ def nostril_weights(template_v: np.ndarray, faces: np.ndarray, nose_idx: np.ndar
     return w
 
 
-def shade_nostrils(tex: np.ndarray, uv: "UVCache", faces: np.ndarray, w_vert: np.ndarray) -> tuple[np.ndarray, int]:
+NOSTRIL_RING_MM = 6.0         # delik agzinin cevresinde koyu leke temizleme halkasi (yalniz burun maskesi: biyik haric)
+
+
+def nostril_ring(template_v: np.ndarray, w_vert: np.ndarray, nose_idx: np.ndarray) -> np.ndarray:
+    """Delik agzi cevresindeki burun derisi (kolumella yanlari, kanat alti, agiz kenari) 0..1."""
+    from scipy.spatial import cKDTree
+
+    cav = np.flatnonzero(w_vert > 0.5)
+    r = np.zeros(len(w_vert), np.float32)
+    if not len(cav):
+        return r
+    nose_idx = np.asarray(nose_idx, np.int64)
+    d, _ = cKDTree(template_v[cav]).query(template_v[nose_idx])
+    x = np.clip(1.5 - d / (NOSTRIL_RING_MM * 0.001) * 1.5, 0, 1)   # ilk 2 mm tam, 6 mm'de sifir
+    r[nose_idx] = (x * x * (3 - 2 * x)) * np.clip((0.8 - w_vert[nose_idx]) / 0.4, 0, 1)
+    return r
+
+
+def shade_nostrils(tex: np.ndarray, uv: "UVCache", faces: np.ndarray, w_vert: np.ndarray,
+                   ring_vert: Optional[np.ndarray] = None) -> tuple[np.ndarray, int]:
     """Dokuda burun deligi boslugunu kisinin kendi ten renginden sicak, derinlige gore koyulasan golgeye cevirir.
+    ring_vert (nostril_ring) verilirse delik agzi cevresindeki deride koyu lekeler (on fotodaki gercek delik golgesi, model deligi
+    biraz farkli yerde oldugu icin kolumella yanina / kanat altina dusuyordu) cevre ten rengiyle temizlenir.
     Yalniz doku degisir; geometri dokunulmaz. Donus: (doku, etkilenen texel sayisi)."""
     S = uv.size
     if tex.shape[0] != S:
         raise ValueError("doku ve UV onbellegi boyutu farkli")
     valid = uv.face_id >= 0
-    wt = np.zeros((S, S), np.float32)
-    wt[valid] = (w_vert[faces[uv.face_id[valid]]] * uv.bary[valid]).sum(1)
-    # ada kenarindaki bos texeller de (bilinear ornekleme dikiste acik cizgi birakmasin)
-    wt = np.where(valid, wt, cv2.dilate(wt, np.ones((5, 5), np.uint8)))
+    fv = faces[uv.face_id[valid]]
+
+    def to_tex(wv):
+        t = np.zeros((S, S), np.float32)
+        t[valid] = (wv[fv] * uv.bary[valid]).sum(1)
+        # ada kenarindaki bos texeller de (bilinear ornekleme dikiste acik cizgi birakmasin)
+        return np.where(valid, t, cv2.dilate(t, np.ones((5, 5), np.uint8)))
+
+    out = tex.astype(np.float32)
+    if ring_vert is not None:
+        rt = to_tex(ring_vert)
+        ring = rt > 0.2
+        if ring.sum() > 200:
+            L = cv2.cvtColor(tex, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)
+            thr = np.percentile(L[ring], 40)
+            good = (ring & (L >= thr)).astype(np.float32)
+            sig = max(2.0, S / 256)
+            den = cv2.GaussianBlur(good, (0, 0), sig)
+            ref = cv2.GaussianBlur(out * good[..., None], (0, 0), sig) / np.maximum(den, 1e-4)[..., None]
+            Lref = cv2.GaussianBlur(L * good, (0, 0), sig) / np.maximum(den, 1e-4)
+            fallback = np.median(out[ring & (L >= thr)], 0)
+            ok = (den > 0.05)[..., None]
+            ref = np.where(ok, ref, fallback)
+            Lref = np.where(den > 0.05, Lref, float(np.median(L[ring & (L >= thr)])))
+            d = np.clip((Lref - L - 12) / 30, 0, 1) * np.clip(rt, 0, 1)
+            out = out + (ref - out) * d[..., None]
+    wt = to_tex(w_vert)
     mult = 1 - wt[..., None] * np.array(NOSTRIL_DARK_BGR, np.float32)
-    out = np.clip(tex.astype(np.float32) * mult, 0, 255).astype(np.uint8)
+    out = np.clip(out * mult, 0, 255).astype(np.uint8)
     return out, int((wt > 0.05).sum())
 
 
@@ -476,7 +521,13 @@ def bake_texture(verts: np.ndarray, faces: np.ndarray, uv: UVCache, views: list[
             continue
         a, c = Cst[ov, ref], Cst[ov, k]
         gain = (a.std(0) / c.std(0).clamp(min=1e-3)).clamp(0.7, 1.4)
-        Cst[:, k] = ((Cst[:, k] - c.mean(0)) * gain + a.mean(0)).clamp(0, 255)
+        shift = a.mean(0) - c.mean(0)
+        if not n.startswith("video"):
+            # kisi bas cevirirken isik yonu degisir: on fotoda golgede kalan yanak ortusme bolgesinde, yan fotoyu
+            # butunuyle karartiyordu (m-4 sol taraf -40..-60 seviye). Fotolar ayni cekimden: kaymayi sinirla.
+            shift = shift.clamp(-COLOR_SHIFT_MAX, COLOR_SHIFT_MAX)
+            gain = gain.clamp(0.85, 1.15)
+        Cst[:, k] = ((Cst[:, k] - c.mean(0)) * gain + c.mean(0) + shift).clamp(0, 255)
         stats[n]["color_match"] = {"dB_G_R": [round(float(x), 1) for x in (a.mean(0) - c.mean(0))]}
 
     # ---- video karelerinde YEREL renk duzeltmesi: fotograf uzlasisina gore alcak frekansli fark haritasi

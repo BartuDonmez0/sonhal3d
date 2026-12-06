@@ -363,7 +363,8 @@ def run_head(p: HeadPipeline, out_dir: Path, photos: dict, checks: dict, video_f
     try:   # burun deligi ici: hicbir fotoda gorunmez -> derinlige gore sicak golge (yalniz doku; susleme, akisi durdurmaz)
         nw = texture.nostril_weights(_template_verts(p), p.flame.faces, p.masks["nose"],
                                      FLAME_DIR / "cache" / "nostril_w.npz")
-        tex, n_tex = texture.shade_nostrils(tex, p.uv, p.flame.faces, nw)
+        ring = texture.nostril_ring(_template_verts(p), nw, p.masks["nose"])
+        tex, n_tex = texture.shade_nostrils(tex, p.uv, p.flame.faces, nw, ring)
         tstats["nostril_shade_texels"] = n_tex
     except Exception as e:  # noqa: BLE001
         tstats["nostril_shade_error"] = f"{type(e).__name__}: {e}"
