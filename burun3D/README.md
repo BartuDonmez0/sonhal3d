@@ -184,6 +184,7 @@ third_party/            face_parsing/ (FaceXlib BiSeNet kodu, MIT); vggt/ kurulu
 tools/                  kurulum, model indirme, UV üretimi, testler, ölçüm betikleri
 docs/notlar.md          denenen / bırakılan yollar, ölçümler
 docs/sunum/             yarışma sunumu (PPTX / PDF) ve konuşmacı notları
+docs/rapor/             proje raporu (PDF / Markdown)
 ```
 
 ---
@@ -262,3 +263,4 @@ yer değiştirme 4,00 mm).
 |---|---|
 | `docs/sunum/Estetik3D_Hackathon_Sunum.pptx` / `.pdf` | Yarışma şablonuyla 7 slayt: kapak, çözüm akışı, fotoğraf–model karşılaştırması, canlı demo, hız ve donanım, sınırlar / lisanslar / kişisel veri, kapanış; her slaytta konuşmacı notu |
 | `docs/sunum/Estetik3D_Sunum.pdf` / `.html`, `Konusmaci_Notlari.md` | İlk sunum taslağı ve konuşma metni |
+| `docs/rapor/Estetik3D_Proje_Raporu.pdf` / `.md` | Proje raporu: yaklaşım, mimari, doğrulama, süreler, denenen yollar, lisanslar |
