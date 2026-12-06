@@ -646,68 +646,10 @@ def bake_texture(verts: np.ndarray, faces: np.ndarray, uv: UVCache, views: list[
     if neck is None:
         neck = skin
     fillc = neck[:, None].expand(3, S * S).clone()
-    soft_fill = None
     if face_tex is not None:
         freg = torch.zeros(S * S, device=dev, dtype=torch.bool)
         freg[vidx[face_tex]] = True
         fillc[:, freg] = skin[:, None]
-    # gorulen dokuya yakin bosluklar (cene alti: sakal ortuyor, alttan foto yok): duz medyan renk sakalin yaninda
-    # keskin kenarli yama veriyordu. Renk 3D yuzey uzerinde (koseler arasi) gorulen komsulardan yayilir; UV adalari
-    # arasindaki dikis yumusak gecer. Uzak bosluklar medyanda kalir.
-    seen = (conf >= 0.5).view(S, S)
-    if int(seen.sum()) > 100:
-        nv = len(verts)
-        sv = seen.view(-1)[vidx].float()
-        wv = (b * sv[:, None]).reshape(-1)
-        vc = torch.zeros(nv, 3, device=dev).index_add_(0, tri.reshape(-1), (tex_flat[:, vidx].T[:, None, :] * (b * sv[:, None])[:, :, None]).reshape(-1, 3))
-        vw = torch.zeros(nv, device=dev).index_add_(0, tri.reshape(-1), wv)
-        known = vw > 0.05
-        vc = torch.where(known[:, None], vc / vw.clamp(min=1e-6)[:, None], torch.zeros_like(vc))
-        e = torch.cat([Ft[:, [0, 1]], Ft[:, [1, 2]], Ft[:, [2, 0]]])
-        e = torch.cat([e, e.flip(1)])
-        have = known.float()
-        for _ in range(400):   # Jacobi: bilinmeyen koseler komsu ortalamasina, bilinenler sabit
-            sc = torch.zeros(nv, 3, device=dev).index_add_(0, e[:, 0], vc[e[:, 1]] * have[e[:, 1], None])
-            sw = torch.zeros(nv, device=dev).index_add_(0, e[:, 0], have[e[:, 1]])
-            upd = ~known & (sw > 0)
-            vc = torch.where(upd[:, None], sc / sw.clamp(min=1e-6)[:, None], vc)
-            have = torch.where(upd, torch.ones_like(have), have)
-        reach = (have[tri] > 0).all(1)
-        diffused = (vc[tri] * b[:, :, None]).sum(1).T
-        dseen = cv2.distanceTransform((~seen).cpu().numpy().astype(np.uint8), cv2.DIST_L2, 3).reshape(-1)
-        near = torch.tensor(dseen, device=dev)[vidx] < S * 0.04
-        if face_tex is not None:
-            near |= face_tex
-        sel = near & reach
-        if hp_tex is not None:          # sac derisi kendi desenli dolgusunu alir (asagida)
-            sel &= hp_tex < 0.3
-        elif hair_tex is not None:
-            sel &= ~hair_tex
-        # yuzeyden yayilan renk koseler duzeyinde kaba: ada icinde gorulen texellerle farki (artik) UV'de yayip
-        # ekle, dolgu gorulen dokuya kenarsiz baglansin
-        full = torch.zeros(3, S * S, device=dev); full[:, vidx] = diffused
-        res = push_pull_t((tex_flat - full).view(1, 3, S, S), seen.float().view(1, 1, S, S))[0].reshape(3, -1)
-        fillc[:, vidx[sel]] = diffused[:, sel] + res[:, vidx[sel]]
-        soft_fill = torch.zeros(S * S, device=dev, dtype=torch.bool); soft_fill[vidx[sel]] = True
-        # duz dolgu sakal/ten deseninin yaninda yine yama gibi duruyordu: her dolgu parcasina hemen yanindaki
-        # gorulen dokunun yuksek frekansi (sac deseni ile ayni yontem) eklenir
-        selm = soft_fill.view(S, S).cpu().numpy().astype(np.uint8)
-        seen_np = seen.cpu().numpy()
-        n, lab, st, _ = cv2.connectedComponentsWithStats(selm)
-        big = [i for i in np.argsort(-st[1:, cv2.CC_STAT_AREA])[:4] + 1 if st[i, cv2.CC_STAT_AREA] > 1500]
-        tex_np = tex_flat.view(3, S, S).permute(1, 2, 0).cpu().numpy()
-        for i in big:
-            comp = lab == i
-            good = seen_np & (cv2.distanceTransform((~comp).astype(np.uint8), cv2.DIST_L2, 3) < S * 0.03)
-            if good.sum() < 400:
-                continue
-            try:
-                det, _ = _hair_detail(tex_np, good, 0.03)
-            except Exception:  # noqa: BLE001  (susleme: akisi durdurmasin)
-                det = None
-            if det is not None:
-                ci = torch.tensor(np.flatnonzero(comp), device=dev)
-                fillc[:, ci] += torch.tensor(det, device=dev).permute(2, 0, 1).reshape(3, -1)[:, ci]
     hair_patch_score = 0.0
     if hair is not None:
         if hp_tex is not None:
@@ -741,8 +683,6 @@ def bake_texture(verts: np.ndarray, faces: np.ndarray, uv: UVCache, views: list[
     holes_np = hole.view(S, S).cpu().numpy().astype(np.uint8)
     dist = torch.tensor(cv2.distanceTransform(holes_np, cv2.DIST_L2, 3), device=dev).view(-1)
     a = (dist / (S * 0.02)).clamp(0, 1) * hole
-    if soft_fill is not None:
-        a = torch.where(soft_fill & hole, torch.ones_like(a), a)   # bu dolgu zaten gorulen dokuya bagli
     tex_flat = tex_flat * (1 - a) + fillc * a
     out = tex_flat.view(3, S, S).permute(1, 2, 0).clamp(0, 255).byte().cpu().numpy()
     import os
