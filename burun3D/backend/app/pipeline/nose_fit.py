@@ -29,6 +29,12 @@ import os as _os
 CAM_BAND = not _os.environ.get("BURUN3D_CAM_FULL")
 RADIX_W = 0.5 if _os.environ.get("BURUN3D_RADIX") else 0.0   # nasion bolgesi: DENENDI, REDDEDILDI (docs/notlar.md)
 RADIX_R = 16 * MM
+# profil siluet agirligi: 2000'de kenar-Laplacian siluetten ~40 kat agir basip burun sirtini (kemeri) duzlestiriyordu;
+# 20000'de sirt profili fotografi izler (sirt hatasi Kisi m 3,8 -> ~1 mm), yuzey yine puruzsuz. docs/notlar.md
+SIL_W = 20000.0
+LAP_W = 0.5
+LMK_W = 50.0
+SIL_MID_MM = 1.5
 
 
 @dataclass
@@ -113,7 +119,7 @@ def refine_nose(verts: np.ndarray, faces: np.ndarray, masks: dict[str, np.ndarra
         used["landmark_views"].append(v.name)
 
     # ---------------- siluet terimi (profil)
-    mid_all = np.nonzero(np.abs(verts[:, 0] - np.median(verts[nose, 0])) < 1.5 * MM)[0]
+    mid_all = np.nonzero(np.abs(verts[:, 0] - np.median(verts[nose, 0])) < SIL_MID_MM * MM)[0]
     face_set = masks.get("face", np.arange(len(verts)))
     mid_nose = np.intersect1d(mid_all, act)
     mid_face = np.setdiff1d(np.intersect1d(mid_all, face_set), act)
@@ -206,7 +212,7 @@ def refine_nose(verts: np.ndarray, faces: np.ndarray, masks: dict[str, np.ndarra
             L = landmarks_3d(V, F_t, ef, eb)
             lt = sum(w * (project_t(L, R, t, torch.tensor(f, device=dev))[0] - o).norm(dim=1).mean()
                      for o, R, t, f, w in lmk_terms) / len(lmk_terms)
-            total = total + 50.0 * lt
+            total = total + LMK_W * lt
             losses["landmark"] = float(lt.detach())
         if sil_terms and len(mid_nose):
             st = 0.0
@@ -214,7 +220,7 @@ def refine_nose(verts: np.ndarray, faces: np.ndarray, masks: dict[str, np.ndarra
                 uv, _ = project_t(V[mid_nose_t], R, t, torch.tensor(f, device=dev))
                 st = st + (_sample(dt, uv + c, W, H) / S).pow(2).mean()
             st = st / len(sil_terms)
-            total = total + 2000.0 * st
+            total = total + SIL_W * st
             losses["silhouette"] = float(st.detach())
         if vg is not None:
             Pn = V[act_t]
@@ -229,7 +235,7 @@ def refine_nose(verts: np.ndarray, faces: np.ndarray, masks: dict[str, np.ndarra
         lap = (Dp[E[:, 0]] - Dp[E[:, 1]]).pow(2).sum(1).mean() / (MM * MM)
         sym = ((D * flip)[mir_local] - D).pow(2).sum(1).mean() / (MM * MM)
         mag = D.pow(2).sum(1).mean() / (MM * MM)
-        total = total + 0.5 * lap + 0.02 * sym + 0.005 * mag
+        total = total + LAP_W * lap + 0.02 * sym + 0.005 * mag
         total.backward()
         opt.step()
         with torch.no_grad():  # emniyet: en fazla max_shift_mm

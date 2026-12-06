@@ -222,3 +222,21 @@ Araç: `python tools/render_session.py sessions/<kisi>/<zaman> [--labels]` → 6
   yalnız |yaw| ≥ 58 ise atılıyor (`PROFILE_SAT_YAW`): Kişi 3 right90 siluet IoU 0,73 → 0,93, kafa IoU 0,60 → 0,85;
   duvar rengi kafaya boyanmıyor. VGGT RMS 5,1 → 3,75 mm (kapı 3,5).
 - Süre: doku +~0,5 s; Kişi 1 toplam 28,6 s (Mac).
+
+## Burun sırtı (kemer) profile sadakati (6 Ara sabah)
+Sorun: önden benzer, yandan model burun sırtını düzleştiriyordu. Burun ince ayarında kenar-Laplacian düzenlemesi profil
+siluet teriminden ~40 kat ağır basıyordu (siluet ağırlığı 2000). Siluet ağırlığı 20000'e çıkarıldı; Laplacian, simetri,
+landmark ağırlıkları ve burun maskesi aynı (yalnız burun köşeleri oynar, kafanın geri kalanı değişmez).
+
+| Kişi | profil burun konturu (mm) önce → sonra | siluet IoU | yüz SSIM |
+|---|---|---|---|
+| Kişi 1 | 1,53 → 0,75 | 0,945 → 0,946 | 0,727 → 0,733 |
+| Kişi 2 | 1,10 → 0,81 | aynı | aynı |
+| Kişi 3 | 1,07 → 0,63 | aynı | aynı |
+| k / m | 3,58 / 3,07 → 1,68 | aynı | aynı |
+| kisi4 | 1,90 → 2,11 | — | — |
+
+- 45° fotoğraflarda burun landmark hatası biraz arttı (ör. m 2,3 → 4,1 px / 1000): MediaPipe'ın sırt noktaları ortalama burna
+  yakın; model artık gerçek siluete uyuyor. Ön görünüm landmark hatası neredeyse aynı (1,05 → 1,30).
+- kisi4'te iki profil fotoğrafı çelişiyor (sol profilde nasion bölgesi 3–4 mm önde, burun maskesi dışında); toplamda değişim küçük.
+- Denendi: Laplacian 0,15 (fark yok denecek kadar küçük, pürüz riski) ve siluet 60000 (6 mm emniyet sınırına dayanıyor) → bırakıldı.
