@@ -5,6 +5,7 @@ dokusu giydirilmiş 3D kafa** üretir; burnu 12 araçla **mm / derece** cinsinde
 görünümlerde **öncesi / sonrası** olarak karşılaştırır.
 
 Marmara Bölgesi Yapay Zekâ Hackathonu (5–6 Aralık 2026, Pro Sicht iş birliği) için geliştirildi.
+Ekip: Mehmet Salih Tüysüz · Kadir Duyan · Bartu Dönmez — Repo: https://github.com/m-salihtysz/3D-ESTETIK
 Sunucu yalnız `127.0.0.1` üzerinde çalışır; **fotoğraflar bu bilgisayardan dışarı gönderilmez** (KVKK).
 
 ---
@@ -19,6 +20,7 @@ Sunucu yalnız `127.0.0.1` üzerinde çalışır; **fotoğraflar bu bilgisayarda
 7. [Kişisel veriler (KVKK)](#7-kişisel-veriler-kvkk)
 8. [Doğrulama ve testler](#8-doğrulama-ve-testler)
 9. [Bilinen sınırlar](#9-bilinen-sınırlar)
+10. [Sunum](#10-sunum)
 
 ---
 
@@ -181,6 +183,7 @@ assets/                 model dosyaları (mediapipe/ repoda; flame/, lama/, vggt
 third_party/            face_parsing/ (FaceXlib BiSeNet kodu, MIT); vggt/ kurulumda indirilir
 tools/                  kurulum, model indirme, UV üretimi, testler, ölçüm betikleri
 docs/notlar.md          denenen / bırakılan yollar, ölçümler
+docs/sunum/             yarışma sunumu (PPTX / PDF) ve konuşmacı notları
 ```
 
 ---
@@ -250,3 +253,12 @@ yer değiştirme 4,00 mm).
 - **Delikler arası köprü ölçümü** burun deliği kenarından değil, kanat tabanı hizasından ölçülür; klinik "kolumella
   görünürlüğü" değerinden büyük çıkar, değişimi ise araçla birebir izler.
 - Simülasyondur; tıbbi tanı veya cerrahi sonuç garantisi vermez.
+
+---
+
+## 10. Sunum
+
+| Dosya | İçerik |
+|---|---|
+| `docs/sunum/Estetik3D_Hackathon_Sunum.pptx` / `.pdf` | Yarışma şablonuyla 7 slayt: kapak, çözüm akışı, fotoğraf–model karşılaştırması, canlı demo, hız ve donanım, sınırlar / lisanslar / kişisel veri, kapanış; her slaytta konuşmacı notu |
+| `docs/sunum/Estetik3D_Sunum.pdf` / `.html`, `Konusmaci_Notlari.md` | İlk sunum taslağı ve konuşma metni |
