@@ -105,6 +105,93 @@ def _hair_detail(tex: np.ndarray, good: np.ndarray, frac: float = HAIR_PATCH_FRA
     return np.clip(det, -70, 70), score
 
 
+NOSTRIL_RAY_LEN = 0.010      # m: ortam kapanmasi isin boyu (dudak/yanak kivrimi karismasin, delik borusu kapali kalsin)
+NOSTRIL_DARK_BGR = (0.86, 0.84, 0.76)   # tam kapali texelde kanal basina karartma (kirmizi biraz kalir: sicak golge)
+
+
+def _ambient_occlusion(V: np.ndarray, F: np.ndarray, idx: np.ndarray, center: np.ndarray,
+                       rays: int = 128, ray_len: float = NOSTRIL_RAY_LEN, radius: float = 0.05) -> np.ndarray:
+    """Secilen koselerde yarim kure isinlarinin kacinin ray_len icinde yuzeye CARPMADAN kactigi (0..1)."""
+    tri = V[F]
+    T = tri[np.linalg.norm(tri.mean(1) - center, axis=1) < radius]
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    vn = _vertex_normals(V, F)
+    rng = np.random.default_rng(0)
+    u1, u2 = rng.random(rays), rng.random(rays)
+    loc = np.stack([np.sqrt(u1) * np.cos(2 * np.pi * u2), np.sqrt(u1) * np.sin(2 * np.pi * u2), np.sqrt(1 - u1)], 1)
+    out = np.ones(len(idx))
+    for j, i in enumerate(idx):
+        n = vn[i]
+        a = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0])
+        t1 = np.cross(n, a); t1 /= np.linalg.norm(t1); t2 = np.cross(n, t1)
+        D = loc[:, :1] * t1 + loc[:, 1:2] * t2 + loc[:, 2:] * n
+        s = V[i] + n * 1e-5 - T[:, 0]
+        p = np.cross(D[:, None], e2[None])
+        det = (e1[None] * p).sum(-1)
+        inv = 1 / np.where(np.abs(det) < 1e-14, 1e-14, det)
+        uu = (s[None] * p).sum(-1) * inv
+        q = np.cross(s, e1)
+        vv = (D[:, None] * q[None]).sum(-1) * inv
+        tt = (e2 * q).sum(-1)[None] * inv
+        hit = (uu >= 0) & (vv >= 0) & (uu + vv <= 1) & (tt > 2e-5) & (tt < ray_len)
+        out[j] = 1 - hit.any(1).mean()
+    return out
+
+
+def nostril_weights(template_v: np.ndarray, faces: np.ndarray, nose_idx: np.ndarray,
+                    cache_path: Optional[Path] = None) -> np.ndarray:
+    """Kose basina 0..1 burun deligi boslugu agirligi. Delik ici hicbir fotografta gorunmez; dolgu acik ten rengi
+    kalip 'ici bos boru' gibi duruyordu. FLAME topolojisi sabit: sablon uzerinde ortam kapanmasi (AO) ile bir kez
+    hesaplanir, onbellege yazilir. Kenarda yumusak gecis (komsu ortalamasi)."""
+    import hashlib
+
+    import scipy.sparse as sp
+    from scipy.spatial import cKDTree
+
+    key = hashlib.sha1(np.ascontiguousarray(template_v, np.float32).tobytes()
+                       + np.ascontiguousarray(nose_idx, np.int64).tobytes()).hexdigest()[:16]
+    if cache_path is not None and cache_path.exists():
+        d = np.load(cache_path)
+        if str(d["key"]) == key and len(d["w"]) == len(template_v):
+            return d["w"].astype(np.float32)
+    V = np.asarray(template_v, np.float64)
+    nose_idx = np.asarray(nose_idx, np.int64)
+    dist, _ = cKDTree(V[nose_idx]).query(V)
+    cand = np.flatnonzero(dist < 0.006)
+    ao = np.ones(len(V))
+    ao[cand] = _ambient_occlusion(V, faces, cand, V[nose_idx].mean(0))
+    x = np.clip((0.72 - ao) / 0.55, 0, 1)
+    w = x * x * (3 - 2 * x)
+    E = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    E = np.concatenate([E, E[:, ::-1]])
+    A = sp.coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(V), len(V))).tocsr()
+    A.data[:] = 1
+    deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    for _ in range(3):
+        w = 0.5 * w + 0.5 * (A @ w) / deg
+    w = np.clip(w * 1.25, 0, 1).astype(np.float32)
+    if cache_path is not None:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(cache_path, w=w, key=key)
+    return w
+
+
+def shade_nostrils(tex: np.ndarray, uv: "UVCache", faces: np.ndarray, w_vert: np.ndarray) -> tuple[np.ndarray, int]:
+    """Dokuda burun deligi boslugunu kisinin kendi ten renginden sicak, derinlige gore koyulasan golgeye cevirir.
+    Yalniz doku degisir; geometri dokunulmaz. Donus: (doku, etkilenen texel sayisi)."""
+    S = uv.size
+    if tex.shape[0] != S:
+        raise ValueError("doku ve UV onbellegi boyutu farkli")
+    valid = uv.face_id >= 0
+    wt = np.zeros((S, S), np.float32)
+    wt[valid] = (w_vert[faces[uv.face_id[valid]]] * uv.bary[valid]).sum(1)
+    # ada kenarindaki bos texeller de (bilinear ornekleme dikiste acik cizgi birakmasin)
+    wt = np.where(valid, wt, cv2.dilate(wt, np.ones((5, 5), np.uint8)))
+    mult = 1 - wt[..., None] * np.array(NOSTRIL_DARK_BGR, np.float32)
+    out = np.clip(tex.astype(np.float32) * mult, 0, 255).astype(np.uint8)
+    return out, int((wt > 0.05).sum())
+
+
 @dataclass
 class TexView:
     name: str

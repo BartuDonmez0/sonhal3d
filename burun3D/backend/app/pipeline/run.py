@@ -118,6 +118,11 @@ class HeadPipeline:
         fit.fit_flame(self.flame, self.emb, [v], iters_cam=5, iters_all=5)
 
 
+def _template_verts(p) -> np.ndarray:
+    vt = p.flame.v_template
+    return vt.detach().cpu().numpy() if hasattr(vt, "detach") else np.asarray(vt)
+
+
 def _match_template_faces(uvt, faces):
     key = {tuple(sorted(f)): i for i, f in enumerate(uvt.f.tolist())}
     order = [key[tuple(sorted(f))] for f in faces.tolist()]
@@ -355,6 +360,13 @@ def run_head(p: HeadPipeline, out_dir: Path, photos: dict, checks: dict, video_f
                                        ear_regions=[np.isin(np.arange(len(verts)), p.masks[k])
                                                     for k in ("left_ear", "right_ear") if k in p.masks],
                                        ear_back=ear_back, detail_regions=detail_regions, ear_layout=ear_layout)
+    try:   # burun deligi ici: hicbir fotoda gorunmez -> derinlige gore sicak golge (yalniz doku; susleme, akisi durdurmaz)
+        nw = texture.nostril_weights(_template_verts(p), p.flame.faces, p.masks["nose"],
+                                     FLAME_DIR / "cache" / "nostril_w.npz")
+        tex, n_tex = texture.shade_nostrils(tex, p.uv, p.flame.faces, nw)
+        tstats["nostril_shade_texels"] = n_tex
+    except Exception as e:  # noqa: BLE001
+        tstats["nostril_shade_error"] = f"{type(e).__name__}: {e}"
     info["texture"] = tstats
     done("texture", t)
 

@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Estetik3D Sunum</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@page{size:1920px 1080px;margin:0} html,body{margin:0;background:#666} section{width:1920px;height:1080px;box-sizing:border-box;position:relative;overflow:hidden;break-after:page;margin:0 auto} aside{display:none} .card,.step{animation:none!important}
+:root {
+  --ink: #0D3240;
+  --body: #3F5B66;
+  --paper: #F5F8F7;
+  --paper2: #E8F0EE;
+  --brand: #0B7A60;
+  --mint: #6FE3C4;
+  --night: #0B2F3C;
+  --night-body: #BFD8D5;
+}
+
+section {
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', Arial, sans-serif;
+}
+section.dark { background: var(--night); color: #F3F7F6; }
+section.alt { background: var(--paper2); }
+
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; margin: 0; }
+h1 { font-size: 128px; line-height: 1.0; font-weight: 700; letter-spacing: -2px; }
+h2 { font-size: 64px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; }
+h3 { font-size: 36px; line-height: 1.2; font-weight: 600; }
+p, li { font-size: 28px; line-height: 1.45; margin: 0; color: var(--body); }
+section.dark p, section.dark li { color: var(--night-body); }
+
+.eyebrow { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--brand); margin-bottom: 24px; }
+section.dark .eyebrow { color: var(--mint); }
+.lede { font-size: 36px; line-height: 1.4; margin-top: 32px; max-width: 1300px; }
+.accent { color: var(--mint); }
+.green { color: var(--brand); }
+
+/* kapak */
+.cover-wrap { display: flex; flex-direction: column; justify-content: space-between; height: 824px; }
+.cover-meta { display: flex; gap: 48px; }
+.cover-meta p { font-size: 24px; }
+.brand-mark { font-family: 'Space Grotesk', Arial, sans-serif; }
+
+/* kart satirlari */
+.row { display: flex; gap: 32px; margin-top: 56px; }
+.card { flex: 1; background: #FBFCFC; border: 2px solid #D5E3E0; border-radius: 20px; padding: 40px; }
+section.alt .card { background: #F8FBFA; }
+.card h3 { color: var(--ink); margin-bottom: 16px; }
+.card p { font-size: 26px; }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 24px; font-weight: 700; color: var(--brand); margin-bottom: 12px; }
+
+/* akis semasi */
+.flow { display: flex; align-items: stretch; gap: 0; margin-top: 64px; }
+.step { flex: 1; background: #FBFCFC; border: 2px solid #CFE0DC; border-radius: 18px; padding: 28px 24px; }
+.step h3 { font-size: 28px; margin-bottom: 10px; }
+.step p { font-size: 24px; line-height: 1.35; }
+.step .tag { font-size: 24px; font-weight: 700; color: var(--brand); margin-bottom: 8px; }
+.arrow { width: 48px; display: flex; align-items: center; justify-content: center; }
+.models { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 48px; }
+.chip { font-size: 24px; padding: 10px 20px; border-radius: 999px; background: #DDEBE7; color: var(--ink); }
+
+/* iki sutun */
+.cols { display: flex; gap: 72px; margin-top: 56px; }
+.col { flex: 1; }
+.col h3 { margin-bottom: 20px; }
+.col ul { margin: 0; padding-left: 32px; }
+.col li { margin-bottom: 14px; }
+
+/* buyuk sayi */
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 160px; font-weight: 700; line-height: 1; color: var(--mint); }
+.bigcap { font-size: 28px; margin-top: 16px; }
+
+/* araclar */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; margin-top: 20px; }
+.tools p { font-size: 26px; }
+.tools b { color: #F3F7F6; font-weight: 600; }
+
+/* tablo */
+table { border-collapse: collapse; width: 100%; margin-top: 40px; }
+th { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 24px; text-align: left; color: var(--brand); padding: 12px 16px; border-bottom: 2px solid #B9CFCA; }
+td { font-size: 24px; color: var(--ink); padding: 12px 16px; border-bottom: 1px solid #D5E3E0; }
+td.warn { font-weight: 700; color: #8A4B00; }
+
+.footnote { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: var(--body); }
+section.dark .footnote { color: var(--night-body); }
+section.has-foot { padding: 128px 128px 160px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.card, .step { animation: rise 0.5s ease-out both; }
+.row .card:nth-child(2), .flow .step:nth-child(3) { animation-delay: 0.12s; }
+.row .card:nth-child(3), .flow .step:nth-child(5) { animation-delay: 0.24s; }
+.flow .step:nth-child(7) { animation-delay: 0.36s; }
+.flow .step:nth-child(9) { animation-delay: 0.48s; }
+
+</style></head><body>
+<section id="cover" class="dark" data-transition="fade">
+<div class="cover-wrap">
+<div>
+<p class="eyebrow">Marmara Bölgesi Yapay Zekâ Hackathonu · Pro Sicht</p>
+<h1>Estetik<span class="accent">3D</span></h1>
+<p class="lede">Telefon fotoğraflarından kişinin kendisi gibi görünen, kendi ten dokusuyla 3D kafa. Burnu milimetreyle düzenle, öncesi ve sonrasını yan yana gör.</p>
+</div>
+<div class="cover-meta">
+<p>Mehmet Salih Tüysüz</p>
+<p>Kadir Duyan</p>
+<p>Bartu Dönmez</p>
+<p>6 Aralık 2026</p>
+</div>
+</div>
+<aside>Merhaba, biz Mehmet Salih Tüysüz, Kadir Duyan ve Bartu Dönmez. Estetik3D, burun estetiği düşünen kişinin sonucu ameliyattan önce, kendi yüzünde ve 3D olarak görmesini sağlıyor. Girdi telefonla çekilmiş birkaç fotoğraf, isteğe bağlı kısa video. Çıktı kişinin kendi ten dokusu giydirilmiş, döndürülebilir 3D kafa; 12 burun aracı ve öncesi/sonrası karşılaştırması.</aside>
+</section>
+
+<section id="problem">
+<p class="eyebrow">Problem ve çözüm</p>
+<h2>Hasta sonucu ancak ameliyattan sonra görüyor</h2>
+<p class="lede">Elle çizim ya da 2D fotoğraf düzenleme burnu yalnız tek açıdan gösterir. Estetik3D aynı yüzü, aynı ışıkla, her açıdan gösterir.</p>
+<div class="row">
+<div class="card"><p class="num">01</p><h3>Fotoğrafları yükle</h3><p>Ön, sağ ve sol çapraz zorunlu. Profiller ve kısa video isteğe bağlı. Açılar otomatik atanır, eksik açıda uyarı verilir.</p></div>
+<div class="card"><p class="num">02</p><h3>Dokulu 3D kafa</h3><p>Kişinin kendi burun biçimi ve kendi ten dokusu. Ortalama bir burun değil.</p></div>
+<div class="card"><p class="num">03</p><h3>Düzenle ve karşılaştır</h3><p>12 araçla milimetre ve derece cinsinden düzenleme. Öncesi ve sonrası yan yana ya da perdeyle.</p></div>
+</div>
+<aside>Bugün hasta, cerrahın tarifini ya da tek açılı bir fotoğraf düzenlemesini görüyor. Biz kişinin kendi yüzünden 3D model kuruyoruz. Üç adım: fotoğraf yükle, dokulu 3D kafa çıksın, burnu düzenle ve karşılaştır.</aside>
+</section>
+
+<section id="mimari" class="alt">
+<p class="eyebrow">Nasıl çalışır</p>
+<h2>Fotoğraftan dokulu GLB'ye beş adım</h2>
+<div class="flow">
+<div class="step"><p class="tag">1</p><h3>Kontrol</h3><p>Yüz noktaları, açı, netlik ve ışık. Sade Türkçe uyarılar.</p></div>
+<div class="arrow"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M6 16h18M18 9l7 7-7 7" stroke="#0B7A60" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+<div class="step"><p class="tag">2</p><h3>Kafa uydurma</h3><p>FLAME şablonu tüm açıların yüz noktalarına birlikte oturtulur.</p></div>
+<div class="arrow"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M6 16h18M18 9l7 7-7 7" stroke="#0B7A60" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+<div class="step"><p class="tag">3</p><h3>Burun ince ayarı</h3><p>Yalnız burun bölgesi; burun noktaları ve profil silüetine göre.</p></div>
+<div class="arrow"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M6 16h18M18 9l7 7-7 7" stroke="#0B7A60" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+<div class="step"><p class="tag">4</p><h3>Doku</h3><p>Fotoğraflar modele izdüşürülür, görünürlük ve açıya göre harmanlanır.</p></div>
+<div class="arrow"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M6 16h18M18 9l7 7-7 7" stroke="#0B7A60" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+<div class="step"><p class="tag">5</p><h3>Çıktı</h3><p>Dokulu GLB ve ölçüm bilgileri tarayıcıdaki görüntüleyiciye gelir.</p></div>
+</div>
+<div class="models">
+<span class="chip">MediaPipe Face Landmarker</span>
+<span class="chip">FLAME 2023 Open</span>
+<span class="chip">BiSeNet yüz bölütleme</span>
+<span class="chip">LaMa doldurma</span>
+<span class="chip">VGGT (isteğe bağlı)</span>
+<span class="chip">FastAPI + three.js</span>
+</div>
+<aside>Akış tamamen yerel çalışıyor. Önce fotoğraf kalitesini kontrol ediyoruz. Sonra açık lisanslı FLAME kafa şablonunu bütün açılardaki yüz noktalarına aynı anda oturtuyoruz. Ardından yalnız burun bölgesini kişinin kendi burun noktalarına ve profil silüetine göre ince ayarlıyoruz. Son olarak fotoğraflardan dokuyu modele aktarıp GLB olarak tarayıcıya veriyoruz. VGGT nokta bulutu bir güçlendirici; kalite kontrolünü geçemezse akış onsuz devam ediyor.</aside>
+</section>
+
+<section id="kisiye-ozgu" class="dark">
+<p class="eyebrow">Benzerlik</p>
+<h2>Kişinin kendi burnu, kendi teni</h2>
+<div class="cols">
+<div class="col">
+<h3>Kişiye özgü burun</h3>
+<ul>
+<li>Burun köşeleri şablondan bağımsız serbest kayar, yüzün geri kalanı korunur</li>
+<li>Kayıp: burun noktaları ve ±45° / ±90° profil silüeti</li>
+<li>Göz çizgisi yatay, orta çizgi dikey hizalanır</li>
+</ul>
+</div>
+<div class="col">
+<h3>Fotoğraftan gerçek doku</h3>
+<ul>
+<li>Kendi UV açılımımız; şablonun hazır dokusu kullanılmaz</li>
+<li>Görünürlük testi, bakış açısına göre ağırlık, çok bantlı dikiş yumuşatma</li>
+<li>Saç rengi ve deseni kafa üstüne, her kulak kendi fotoğrafından</li>
+</ul>
+</div>
+</div>
+<p class="footnote">Ek görünüm: “Fotoğraf üzerinde” modu düzenlemeyi kişinin kendi fotoğrafına uygular.</p>
+<aside>Yarışma ortalama burnu kabul etmiyor; bizim burnumuz kişiye özgü. Burun bölgesindeki köşeler serbestçe kayıyor, kişinin burun noktalarına ve profil silüetine oturuyor. Doku tamamen fotoğraftan geliyor; kendi UV açılımımızı yaptık, görünürlük testi ve açıya göre ağırlıkla dikişsiz harmanlıyoruz. Ayrıca düzenlemeyi kişinin kendi fotoğrafı üzerinde gösteren bir modumuz var.</aside>
+</section>
+
+<section id="araclar">
+<p class="eyebrow">Araçlar ve karşılaştırma</p>
+<h2>12 araç, gerçek milimetre</h2>
+<div class="cols" style="margin-top:40px">
+<div class="col">
+<h3>Temel araçlar</h3>
+<ul>
+<li>Sırt kemeri · Uç çıkıklığı · Uç kalkıklığı (°)</li>
+<li>Uç genişliği · Kanat tabanı · Sırt genişliği</li>
+</ul>
+<h3 style="margin-top:28px">Ek araçlar</h3>
+<ul>
+<li>Kök · Uzunluk · Delikler arası köprü</li>
+<li>Kanat açıklığı · Eğrilik düzeltme (%) · Uç üstü çukurluğu</li>
+</ul>
+<p style="margin-top:20px">Araç seçilince kamera ilgili görünüme döner. Geri al ve sıfırla var.</p>
+</div>
+<div class="col">
+<h3>Karşılaştırma ve teslim</h3>
+<ul>
+<li>6 sabit görünüm: ön, ±45°, ±90°, alt</li>
+<li>Yan yana (aynı kamera) ve perde</li>
+<li>Ölçüm çizgileri: açılar, orta çizgiden sapma, köprü</li>
+<li>Milimetre fark haritası</li>
+<li>6 görünümlü pafta PNG / PDF</li>
+<li>Tek tıkla teslim paketi ZIP: GLB'ler + changes.json + pafta</li>
+</ul>
+</div>
+</div>
+<p class="footnote">Doğrulama: sırt kemeri −4 mm ayarında modeldeki en büyük köşe kayması 4,00 mm ölçüldü.</p>
+<aside>Altı temel ve altı ek aracın hepsi çalışıyor. Kaydırıcıdaki değer modelde birebir o kadar milimetre ya da derece değişiklik yapıyor; örneğin sırt kemerini eksi 4 yaptığımızda dışa aktarılan modelde en büyük köşe kayması tam 4,00 mm. Karşılaştırma tarafında 6 sabit görünüm, yan yana ve perde, ölçüm çizgileri, milimetre fark haritası ve pafta var. Teslim için tek tıkla ZIP paketi üretiyoruz.</aside>
+</section>
+
+<section id="lisans" class="alt">
+<p class="eyebrow">Modeller, lisanslar, KVKK</p>
+<h2>Açık modeller, yerel işlem</h2>
+<table>
+<tr><th>Bileşen</th><th>Görev</th><th>Lisans</th></tr>
+<tr><td>MediaPipe Face Landmarker / Selfie</td><td>Yüz noktaları, silüet</td><td>Apache 2.0</td></tr>
+<tr><td>FLAME 2023 Open</td><td>Kafa şablonu</td><td>CC-BY-4.0</td></tr>
+<tr><td>FLAME maskeleri / nokta eşlemesi</td><td>Burun bölgesi</td><td class="warn">FLAME site lisansı, ticari kullanım ayrıca kontrol edilmeli</td></tr>
+<tr><td>BiSeNet · LaMa</td><td>Yüz bölütleme · doldurma</td><td>MIT (ağırlık kaynağa bağlı) · Apache 2.0</td></tr>
+<tr><td>VGGT-1B (isteğe bağlı)</td><td>Nokta bulutu</td><td class="warn">Ticari değil</td></tr>
+<tr><td>PyTorch, OpenCV, FastAPI, three.js</td><td>Altyapı</td><td>BSD / Apache / MIT</td></tr>
+</table>
+<p style="margin-top:36px">Ücretli ya da kapalı 3D servisi yok. Fotoğraflar bilgisayardan çıkmaz; kişisel veri ve model dosyaları repoda yer almaz.</p>
+<aside>Kullandığımız her model açık ve README'de lisansıyla listeli. Ticari olmayanları işaretledik: VGGT-1B ağırlıkları ticari değil ve FLAME maskelerinin lisansı ticari kullanım için ayrıca kontrol edilmeli. Ücretli bir 3D servisi kullanmıyoruz. Bütün işlem yerel; fotoğraflar hiçbir dış sunucuya gitmiyor.</aside>
+</section>
+
+<section id="sinirlar" class="dark">
+<p class="eyebrow">Dürüst sınırlar ve sonraki adımlar</p>
+<h2>Neyi biliyoruz, neyi geliştireceğiz</h2>
+<div class="cols">
+<div class="col">
+<h3>Sınırlar</h3>
+<ul>
+<li>Mutlak ölçek göz bebekleri arası ~63 mm varsayımıyla kalibre edilir</li>
+<li>VGGT gerçek fotoğraflarda kalite kapısını çoğu zaman geçemiyor, akış onsuz çalışıyor</li>
+<li>Gözlük, kapalı alın ve dengesiz ışık dokuyu bozar; ekranda ipucu var</li>
+</ul>
+</div>
+<div class="col">
+<h3>Sonraki adımlar</h3>
+<ul>
+<li>Cetvel ya da kart ile gerçek ölçek kalibrasyonu</li>
+<li>Videodan daha fazla ara açı ile burun derinliği</li>
+<li>Cerrah için not ve paylaşım akışı</li>
+</ul>
+</div>
+</div>
+<p class="footnote">Estetik<span class="accent">3D</span> · Teşekkürler. Sorularınızı bekliyoruz.</p>
+<aside>Sınırlarımızı açıkça söylemek istiyoruz. Mutlak ölçek, göz bebekleri arası yaklaşık 63 mm varsayımına dayanıyor. VGGT gerçek verilerde kalite kapısını çoğu zaman geçemiyor; akış bu yüzden onsuz da çalışacak şekilde tasarlandı. Gözlük ve kötü ışık dokuyu bozuyor, bu yüzden yükleme ekranında ipucu gösteriyoruz. Sırada gerçek ölçek kalibrasyonu, videodan daha fazla açı ve cerrah için paylaşım akışı var. Teşekkürler.</aside>
+</section>
+
+</body></html>
